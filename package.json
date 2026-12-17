@@ -1,0 +1,29 @@
+{
+  "name": "castiron",
+  "version": "1.0.0",
+  "description": "CastIron — the omp fork with the CastIron look (a white-and-orange theme, the CASTIRON wordmark) and the Nexum (Dialagram) router built in.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "omp",
+    "oh-my-pi",
+    "castiron",
+    "nexum",
+    "dialagram",
+    "cli"
+  ],
+  "bin": {
+    "castiron": "./bin/castiron.mjs"
+  },
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "files": [
+    "bin",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test tests/*.test.mjs"
+  }
+}
