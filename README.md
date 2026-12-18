@@ -12,21 +12,38 @@ the Nexum router built in.
   first-class provider: `/login nexum` stores a key, `omp models nexum` lists
   the roster the router serves, and the models bind to model roles like any
   other provider.
+- **The model roles.** A built-in `castiron` preset assigns every role across a
+  MiniMax + Nexum subscription pair — `default` → `nexum/deepseek-v4.1-flash`,
+  `slow`/`plan`/`advisor`/`judge` → `MiniMax-M4`, `smol` → `MiniMax-M3.1-Flash`,
+  `task` → `nexum/qwen-3.8-max` — each with a cross-provider fallback chain. It
+  applies itself when both subscriptions are logged in and you configured no
+  roles of your own; `/modelpreset switch castiron` turns it on explicitly.
 
 ## Install
 
-The fork is [algochad/omp-castiron](https://github.com/algochad/omp-castiron), a
-fork of `can1357/oh-my-pi`.
-
 ```sh
-mise use -g github:algochad/omp-castiron   # installs `omp` from the fork
+curl -fsSL https://raw.githubusercontent.com/algochad/castiron/main/install.sh | sh
 ```
 
-Then put the CastIron CLI on `PATH`:
+That fetches the prebuilt linux-x64 binary from the fork's
+[latest release](https://github.com/algochad/omp-castiron/releases/latest),
+verifies its SHA-256 before installing, puts it in `~/.local/share/castiron` and
+links `~/.local/bin/castiron`. The binary is self-contained — no node, no bun.
+
+Pin or relocate it with `sh -s -- --version v19.7.1`, `--home <dir>`,
+`--bin-dir <dir>`; `sh -s -- --help` lists everything.
+
+Only linux-x64 is published. Elsewhere, build the fork:
 
 ```sh
-ln -sfn "$(pwd)/bin/castiron.mjs" ~/.local/bin/castiron
+git clone https://github.com/algochad/omp-castiron
+cd omp-castiron/packages/coding-agent
+bun scripts/build-binary.ts   # needs the repo's dependencies (bun install at the root)
 ```
+
+and run it through this repo's dev launcher (`bin/castiron.mjs`), which resolves
+the fork binary at `~/Projects/omp-castiron/packages/coding-agent/binaries/omp-linux-x64`
+or `CASTIRON_BIN`.
 
 ## Use
 
@@ -36,9 +53,10 @@ castiron "fix the failing test"     # start a session with a prompt
 castiron --continue                 # any omp flag works
 ```
 
-The launcher runs the fork's binary, sets `theme.dark: castiron` in the omp
-config, and sets the terminal title prefix to `CastIron`. A theme you picked
-yourself, and a title prefix you set, are both left alone.
+The installer sets `theme.dark: castiron` and the terminal title prefix
+`CastIron` in the omp config. A theme you picked yourself, and a title prefix
+you set, are both left alone. The binary is the omp fork, so `castiron --version`
+reports `omp/19.7.1`.
 
 ## The Nexum provider
 
