@@ -10,21 +10,29 @@
  *   castiron --continue              any omp flag works
  *
  * The theme is the fork's default dark theme, so a fresh install comes up in
- * the CastIron palette already. The launcher writes it into the user's config
- * so an existing install switches over too, and it sets the title prefix when
- * the user has none.
+ * the CastIron palette already. On Omarchy, the active Omarchy palette is
+ * synced into the `omarchy-system` custom theme and selected instead. The
+ * launcher writes the theme and title prefix into the user's config so an
+ * existing install switches over too, leaving a theme or prefix the user chose
+ * alone.
  */
 
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, renameSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 /** The theme the fork ships: the CastIron palette, white with orange accents. */
 const THEME = "castiron";
 
 /** Upstream omp's default dark theme, picked by its setup wizard. */
 const UPSTREAM_DEFAULT_THEME = "titanium";
+
+/** The custom theme rendered from Omarchy's active palette. */
+const OMARCHY_THEME = "omarchy-system";
+
+/** omp's default light theme, replaced when Omarchy supplies the palette. */
+const OMP_DEFAULT_LIGHT_THEME = "light";
 
 /** The name the terminal title carries. */
 const BRAND = process.env.CASTIRON_BRAND || "CastIron";
@@ -54,18 +62,55 @@ function configured(key) {
 	return value.length > 0 ? value : undefined;
 }
 
+/** The theme Omarchy rendered for its active theme. */
+function omarchyThemePath() {
+	return join(homedir(), ".local", "state", "omarchy", "current", "theme", "omp.json");
+}
+
+/** Where omp reads the custom `omarchy-system` theme. */
+function omarchyThemeTarget() {
+	const agentDir = process.env.PI_CODING_AGENT_DIR || join(homedir(), ".omp", "agent");
+	return join(agentDir, "themes", `${OMARCHY_THEME}.json`);
+}
+
+/** Copy Omarchy's rendered omp theme into omp's custom themes directory. */
+function syncOmarchyTheme() {
+	const source = omarchyThemePath();
+	if (!existsSync(source)) return false;
+	const target = omarchyThemeTarget();
+	const tmp = `${target}.${process.pid}.tmp`;
+	try {
+		mkdirSync(dirname(target), { recursive: true });
+		copyFileSync(source, tmp);
+		renameSync(tmp, target);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
 /**
- * Put the CastIron theme and the brand in the user's config.
+ * Put the active theme and the brand in the user's config.
  *
- * The theme is replaced when it is unset or still upstream's default — the
- * setup wizard picks `titanium`, which nobody chose on purpose. A theme the
- * user did pick is left alone. The title prefix is only written when the
- * user has none, so their own prefix survives.
+ * On Omarchy, `omarchy-system` replaces the default dark slot and, when that
+ * slot was ours, the default light slot too. Otherwise the CastIron theme is
+ * used. The default is replaced when unset, still upstream's `titanium`, or
+ * already one of ours; a theme the user did pick is left alone. The title
+ * prefix is only written when the user has none, so their own survives.
  */
 function applyBranding() {
+	const omarchy = syncOmarchyTheme();
 	const theme = configured("theme.dark");
-	if (theme === undefined || theme === THEME || theme === UPSTREAM_DEFAULT_THEME) {
-		spawnSync(binary(), ["config", "set", "theme.dark", THEME], { stdio: "ignore" });
+	const replaceable = [undefined, THEME, UPSTREAM_DEFAULT_THEME];
+	if (omarchy) replaceable.push(OMARCHY_THEME);
+	if (replaceable.includes(theme)) {
+		spawnSync(binary(), ["config", "set", "theme.dark", omarchy ? OMARCHY_THEME : THEME], { stdio: "ignore" });
+		if (omarchy) {
+			const light = configured("theme.light");
+			if ([undefined, OMP_DEFAULT_LIGHT_THEME, THEME, UPSTREAM_DEFAULT_THEME, OMARCHY_THEME].includes(light)) {
+				spawnSync(binary(), ["config", "set", "theme.light", OMARCHY_THEME], { stdio: "ignore" });
+			}
+		}
 	}
 	if (!configured("tui.titlePrefix")) {
 		spawnSync(binary(), ["config", "set", "tui.titlePrefix", BRAND], { stdio: "ignore" });

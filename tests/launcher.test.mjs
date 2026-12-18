@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -38,16 +38,23 @@ process.exit(0);
 }
 
 /** Run the launcher against a fake omp whose config state is `state`. */
-function run(state = {}) {
+function run(state = {}, options = {}) {
 	const dir = mkdtempSync(join(tmpdir(), "castiron-"));
+	const home = join(dir, "home");
+	mkdirSync(home, { recursive: true });
 	const logPath = join(dir, "state.json");
 	writeFileSync(logPath, JSON.stringify(state));
+	if (options.omarchyTheme) {
+		const themeDir = join(home, ".local", "state", "omarchy", "current", "theme");
+		mkdirSync(themeDir, { recursive: true });
+		writeFileSync(join(themeDir, "omp.json"), JSON.stringify(options.omarchyTheme));
+	}
 	const bin = fakeOmp(logPath);
 	const result = spawnSync(process.execPath, [LAUNCHER, "--version"], {
 		encoding: "utf8",
-		env: { ...process.env, CASTIRON_BIN: bin },
+		env: { ...process.env, HOME: home, PI_CODING_AGENT_DIR: "", CASTIRON_BIN: bin },
 	});
-	return { status: result.status, state: JSON.parse(readFileSync(logPath, "utf8")) };
+	return { status: result.status, state: JSON.parse(readFileSync(logPath, "utf8")), home };
 }
 
 test("the dark theme becomes the castiron theme", () => {
@@ -73,4 +80,23 @@ test("the title prefix is set when the user has none", () => {
 test("a title prefix the user set is left alone", () => {
 	const { state } = run({ "tui.titlePrefix": "mine" });
 	assert.equal(state["tui.titlePrefix"], "mine");
+});
+
+test("on Omarchy the active theme is synced and selected", () => {
+	const theme = { name: "omarchy-system", colors: { background: "#00110b" } };
+	const { state, home } = run({}, { omarchyTheme: theme });
+	assert.equal(state["theme.dark"], "omarchy-system");
+	assert.equal(state["theme.light"], "omarchy-system");
+	const path = join(home, ".omp", "agent", "themes", "omarchy-system.json");
+	assert.deepEqual(JSON.parse(readFileSync(path, "utf8")), theme);
+});
+
+test("on Omarchy a theme the user picked is left alone", () => {
+	const { state, home } = run(
+		{ "theme.dark": "dark-ember", "theme.light": "catppuccin-latte" },
+		{ omarchyTheme: { name: "omarchy-system" } },
+	);
+	assert.equal(state["theme.dark"], "dark-ember");
+	assert.equal(state["theme.light"], "catppuccin-latte");
+	assert.ok(existsSync(join(home, ".omp", "agent", "themes", "omarchy-system.json")));
 });

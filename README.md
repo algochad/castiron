@@ -58,6 +58,12 @@ The installer sets `theme.dark: castiron` and the terminal title prefix
 you set, are both left alone. The binary is the omp fork, so `castiron --version`
 reports `omp/19.7.1`.
 
+On Omarchy, CastIron follows the desktop's active theme instead: the installer
+adds an Omarchy template and theme-set hook that render the current
+`colors.toml` into the custom `omarchy-system` omp theme and select it for both
+theme slots. Switching with `omarchy theme set` updates CastIron's palette; a
+theme you picked inside CastIron is left alone.
+
 ## The Nexum provider
 
 ```sh
