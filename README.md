@@ -30,7 +30,7 @@ That fetches the prebuilt linux-x64 binary from the fork's
 verifies its SHA-256 before installing, puts it in `~/.local/share/castiron` and
 links `~/.local/bin/castiron`. The binary is self-contained — no node, no bun.
 
-Pin or relocate it with `sh -s -- --version v19.7.1`, `--home <dir>`,
+Pin or relocate it with `sh -s -- --version v19.8.6`, `--home <dir>`,
 `--bin-dir <dir>`; `sh -s -- --help` lists everything.
 
 Only linux-x64 is published. Elsewhere, build the fork:
@@ -45,6 +45,29 @@ and run it through this repo's dev launcher (`bin/castiron.mjs`), which resolves
 the fork binary at `~/Projects/omp-castiron/packages/coding-agent/binaries/omp-linux-x64`
 or `CASTIRON_BIN`.
 
+## Update
+
+```sh
+castiron update          # check GitHub releases and replace the binary in place
+castiron upgrade         # alias for update
+castiron update --check  # report whether a newer release exists
+```
+
+CastIron releases come from
+[algochad/omp-castiron](https://github.com/algochad/omp-castiron/releases):
+`update` downloads `castiron-linux-x64`, verifies its SHA-256, probes it, and
+atomically replaces the running binary — open sessions keep running, and the
+next launch uses the new build. `--canary` / `--stable` choose a release channel
+(persisted as `update.channel`), `--check` reports without installing, and
+`castiron update --plugins` still upgrades installed plugins.
+
+The fork tracks upstream omp automatically: a scheduled workflow checks
+[can1357/oh-my-pi](https://github.com/can1357/oh-my-pi) releases, merges clean
+updates into `main`, builds the binary, and publishes the matching CastIron
+release so `castiron update` picks upstream updates up. An upstream merge that
+conflicts with CastIron changes opens an issue on the fork naming the files to
+resolve.
+
 ## Use
 
 ```sh
@@ -56,7 +79,7 @@ castiron --continue                 # any omp flag works
 The installer sets `theme.dark: castiron` and the terminal title prefix
 `CastIron` in the omp config. A theme you picked yourself, and a title prefix
 you set, are both left alone. The binary is the omp fork, so `castiron --version`
-reports `omp/19.7.1`.
+reports `omp/19.8.6`.
 
 On Omarchy, CastIron follows the desktop's active theme instead: the installer
 adds an Omarchy template and theme-set hook that render the current
