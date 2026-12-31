@@ -12,12 +12,24 @@ the Nexum router built in.
   first-class provider: `/login nexum` stores a key, `omp models nexum` lists
   the roster the router serves, and the models bind to model roles like any
   other provider.
-- **The model roles.** A built-in `castiron` preset assigns every role across a
-  MiniMax + Nexum subscription pair — `default` → `nexum/deepseek-v4.1-flash`,
-  `slow`/`plan`/`advisor`/`judge` → `MiniMax-M4`, `smol` → `MiniMax-M3.1-Flash`,
-  `task` → `nexum/qwen-3.8-max` — each with a cross-provider fallback chain. It
-  applies itself when both subscriptions are logged in and you configured no
-  roles of your own; `/modelpreset switch castiron` turns it on explicitly.
+- **The model presets.** Three built-in presets assign every role, each with
+  its own fallback chains:
+  - `castiron` — mixed MiniMax + Nexum: `default` → `nexum/deepseek-v4.1-flash`,
+    `slow`/`plan`/`advisor`/`judge` → `MiniMax-M4`, `smol` and the small roles →
+    `MiniMax-M3.1-Flash`, `task` → `nexum/qwen-3.8-max`;
+  - `castiron-minimax` — MiniMax only: the cheapest capable model
+    (`MiniMax-M3.1-Flash`) covers every high-volume role including `task`, and
+    `MiniMax-M4` is reserved for `slow`/`plan`/`advisor`/`judge`;
+  - `castiron-nexum` — Nexum only: fast/omni router models for the light roles,
+    `qwen-3.8-max` for the heavy ones.
+
+  Role assignment prioritizes cost: the cheapest model that meets a role's
+  effort bar takes the high-volume roles, the expensive strongest model is kept
+  for the few hard roles, and fallback chains are ordered cheapest-first inside
+  the preset's provider set. The preset matching your logged-in providers
+  applies itself when you configured no roles of your own (both → `castiron`,
+  MiniMax only → `castiron-minimax`, Nexum only → `castiron-nexum`);
+  `/modelpreset switch <name>` turns any of them on explicitly.
 
 ## Install
 
