@@ -103,34 +103,35 @@ body text, 3.5:1 dim text and code comments, 3:1 borders); the result reads on
 light and dark themes alike. Switching with `omarchy theme set` updates
 CastIron's palette; a theme you picked inside CastIron is left alone.
 
+Tern's pane hibernation keeps long-running CastIron sessions from holding
+memory while idle: the installer sets its defaults to sleep hidden panes after
+5 minutes (shown, unfocused panes after 10), keeping the screen and waking
+the session on touch. Existing Tern hibernation settings are left alone.
+
 ## CastIron Desktop
 
-A desktop GUI for CastIron lives in [`desktop/`](desktop/): a fork of
-[Pi Desktop](https://github.com/FaqFirebase/pi-desktop) (Apache-2.0) that
-defaults to the omp-compatible engine and prefers the CastIron binary, with
-CastIron branding and a local Linux installer. See
-[`desktop/README.md`](desktop/README.md) and
-[`desktop/UPSTREAM.md`](desktop/UPSTREAM.md).
+CastIron Desktop is the native [Tern](https://stencil.so/tern) desktop with
+the CastIron workspace plugin: Tern's GPU-rendered window and session daemon
+are the app, and the plugin at `desktop/native/plugins/castiron/` adds the
+CastIron workspace panel and workspace picker to its sidebar. This replaces
+the previous Electron shell; the fork's Tern source lives at
+`~/Projects/tern-fork/sdk/plugins/castiron/`. See
+[`desktop/README.md`](desktop/README.md).
 
-Build and install it on Linux from this repository:
+Install it on Linux from this repository:
 
 ```sh
 cd desktop
-npm ci
 bash scripts/install-local-linux.sh
 ```
 
-That installs **CastIron Desktop** under `~/.local/lib/castiron-desktop`,
-with a `castiron-desktop` command and an application-menu launcher.
-
-On Omarchy, the desktop follows the active Omarchy theme like the CLI: it
-reads `~/.local/state/omarchy/current/theme/colors.toml` (the rendered
-`omp.json` / `pi.json` only fill in what that file omits) into the
-`Omarchy System` user theme, selects it on first launch when you have not
-chosen a theme, and updates live when `omarchy theme set` switches themes.
-Text colours are lifted to the same WCAG floors as the CLI's, text on an
-accent or error fill uses the theme's own ink, and the logo repaints with the
-theme.
+The installer ensures Tern and the CastIron CLI are installed, copies the
+CastIron plugin to `~/.config/tern/plugins/castiron`, sets Tern's Tiles layout
+with vertical tabs (the original top bar and the sidebar together) and idle
+hibernate defaults (keeping existing values),
+and writes the `castiron-desktop` command and application-menu launcher.
+The old Electron app's installed files under `~/.local/lib/castiron-desktop`
+are removed.
 
 ## The Nexum provider
 

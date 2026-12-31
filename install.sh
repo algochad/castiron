@@ -144,6 +144,32 @@ if curl -fsSL --retry 2 -o "$tmp/tern-web.tar.gz" "$tern_web_base/tern-web.tar.g
 	fi
 fi
 
+# --- tern settings ------------------------------------------------------------
+# Tern keeps pane hibernation on but waits an hour of idleness. An agent session
+# idles far longer than that; five minutes (ten while shown but unfocused) lets
+# an idle pane's process stop and its memory come back, with the pane waking on
+# touch. Only the defaults are written: any value the user already chose stays.
+if command -v jq >/dev/null 2>&1; then
+	tern_settings_dir="${XDG_CONFIG_HOME:-$HOME/.config}/tern"
+	mkdir -p "$tern_settings_dir"
+	tern_settings="$tern_settings_dir/settings.json"
+	[ -f "$tern_settings" ] || printf '{}\n' >"$tern_settings"
+	tern_settings_tmp="$(mktemp "$tern_settings_dir/.settings.XXXXXX")"
+	if jq '
+		(.hibernate // {}) as $h
+		| .hibernate = ($h + {
+			enabled: (if ($h | has("enabled")) then $h.enabled else true end),
+			idle_minutes: (if ($h | has("idle_minutes")) then $h.idle_minutes else 5 end),
+			visible_idle_minutes: (if ($h | has("visible_idle_minutes")) then $h.visible_idle_minutes else 10 end),
+			min_rss_mb: (if ($h | has("min_rss_mb")) then $h.min_rss_mb else 100 end)
+		})' "$tern_settings" >"$tern_settings_tmp"; then
+		chmod 644 "$tern_settings_tmp"
+		mv -f "$tern_settings_tmp" "$tern_settings"
+	else
+		rm -f "$tern_settings_tmp"
+	fi
+fi
+
 # --- omarchy ------------------------------------------------------------------
 # On Omarchy, follow the desktop theme: install a generator that renders the
 # active palette into CastIron's own theme format, and a theme-set hook that
@@ -496,7 +522,20 @@ if command -v jq >/dev/null 2>&1; then
 	settings="$settings_dir/settings.json"
 	[ -f "$settings" ] || printf '{}\n' >"$settings"
 	tmp="$(mktemp "$settings_dir/.settings.XXXXXX")"
-	if jq --arg theme "$appearance" '.theme = $theme | .theme_dark = "omarchy-system" | .theme_light = "omarchy-system"' "$settings" >"$tmp"; then
+	# Idle panes go to sleep on their own (Tern keeps their screen and wakes
+	# them on touch), so an idle CastIron session releases its process instead
+	# of holding a few hundred MB per terminal. Existing choices win.
+	if jq --arg theme "$appearance" '
+		(.hibernate // {}) as $h
+		| .theme = $theme
+		| .theme_dark = "omarchy-system"
+		| .theme_light = "omarchy-system"
+		| .hibernate = ($h + {
+			enabled: (if ($h | has("enabled")) then $h.enabled else true end),
+			idle_minutes: (if ($h | has("idle_minutes")) then $h.idle_minutes else 5 end),
+			visible_idle_minutes: (if ($h | has("visible_idle_minutes")) then $h.visible_idle_minutes else 10 end),
+			min_rss_mb: (if ($h | has("min_rss_mb")) then $h.min_rss_mb else 100 end)
+		})' "$settings" >"$tmp"; then
 		chmod 644 "$tmp"
 		mv -f "$tmp" "$settings"
 	else

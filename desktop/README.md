@@ -228,22 +228,27 @@ curl -fsSL https://raw.githubusercontent.com/algochad/castiron/main/install.sh |
 
 CastIron is an omp fork: it uses the same `~/.omp` sessions, models, skills, MCP servers, and profiles. Under **Settings > Agent Configuration > Agent Installation** you can also point the app at any custom executable, `omp`, or Pi binary.
 
-### Linux (build and install locally)
+### Linux (install locally)
 
-From this repository:
+CastIron Desktop is now the native Tern desktop with the CastIron workspace
+plugin (`native/plugins/castiron/`), replacing the Electron shell. From this
+repository:
 
 ```bash
 cd desktop
-npm ci
 bash scripts/install-local-linux.sh
 ```
 
-The script builds CastIron Desktop, packages it, and installs:
-- the app under `~/.local/lib/castiron-desktop/`
-- the `castiron-desktop` command under `~/.local/bin/`
+The script ensures Tern and the CastIron CLI are installed, copies the plugin
+to `~/.config/tern/plugins/castiron`, merges the Tiles layout with the original
+top bar, vertical tabs/sidebar and idle hibernate defaults into Tern's
+`settings.json` (keeping existing values), and installs:
+- the `castiron-desktop` launcher under `~/.local/bin/`
 - a **CastIron Desktop** application-menu launcher and icon
 
-Run `castiron-desktop` or find **CastIron Desktop** in your application menu. Set `CASTIRON_DESKTOP_BUILD=1` to force a fresh build on reinstall.
+Run `castiron-desktop` or find **CastIron Desktop** in your application menu.
+The Electron source in this folder remains for reference; its installed files
+under `~/.local/lib/castiron-desktop/` are removed by the installer.
 
 ### macOS
 

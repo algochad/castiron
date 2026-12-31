@@ -1,0 +1,15 @@
+schema = 1
+id = "castiron"
+name = "CastIron"
+version = "0.1.0"
+description = "CastIron workspaces and sessions in Tern's native sidebar."
+icon = "folder"
+window = "window.luau"
+
+[ui.sidebar]
+entry = "sidebar.luau"
+styles = ["castiron.css"]
+
+[ui.topbar]
+entry = "topbar.luau"
+styles = ["topbar.css"]

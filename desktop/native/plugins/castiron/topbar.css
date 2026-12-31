@@ -1,0 +1,51 @@
+/* Sit immediately left of Tern's own top-right tabbar tools (Files, split,
+   layout, find, palette, settings, bell) inside the 40px top bar. */
+:scope {
+	position: fixed;
+	top: 6px;
+	right: 252px;
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	height: 28px;
+	z-index: 40;
+}
+
+.ci-topbar {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	height: 28px;
+}
+
+.ci-tb-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 28px;
+	height: 28px;
+	padding: 0;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: inherit;
+	opacity: 0.65;
+	cursor: pointer;
+}
+
+.ci-tb-btn svg {
+	display: block;
+	width: 16px;
+	height: 16px;
+}
+
+.ci-tb-btn:hover {
+	opacity: 1;
+	background: rgba(128, 128, 128, 0.16);
+}
+
+.ci-tb-btn.on {
+	opacity: 1;
+	color: #f97316;
+	background: rgba(249, 115, 22, 0.16);
+}
