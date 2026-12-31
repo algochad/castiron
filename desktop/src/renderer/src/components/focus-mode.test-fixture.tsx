@@ -4,29 +4,83 @@ import { I18nextProvider } from 'react-i18next'
 import { i18n } from '../../../shared/i18n'
 import { handleAppShortcut } from '../utils/app-shortcuts'
 import { useAppStore } from '../store'
-import { StatusBar } from './status-bar'
 import { FocusModeControls } from './focus-mode-controls'
-import { WorkspaceTabs } from './workspace-tabs'
 import { Sidebar } from './sidebar'
+import { TopBar } from './top-bar'
 import type { ChromiumProbeResult } from './chromium-probe.test-helper'
+import type { SessionListItem, SessionRuntimeInfo, Workspace } from '../../../shared/ipc-contracts'
 
 function check(condition: unknown, message: string): asserts condition {
   if (!condition) throw new Error(message)
 }
 
+const DAY_MS = 86_400_000
+
+/** What App shows: the sidebar and the top bar outside focus mode, the exit control inside it. */
+function Shell(): React.JSX.Element {
+  const focusMode = useAppStore((state) => state.focusMode)
+  return (
+    <I18nextProvider i18n={i18n}>
+      {!focusMode && <><TopBar /><Sidebar /></>}
+      <FocusModeControls />
+    </I18nextProvider>
+  )
+}
+
 export async function run(): Promise<ChromiumProbeResult[]> {
   await i18n.changeLanguage('en')
   let folderPicks = 0
-  Object.defineProperty(window, 'piDesktop', { value: { system: {
-    platform: 'win32',
-    openDialog: async () => { folderPicks++; return null },
-  } } })
-  useAppStore.setState({ currentView: 'chat' })
+  Object.defineProperty(window, 'piDesktop', { value: {
+    system: {
+      platform: 'win32',
+      openDialog: async () => { folderPicks++; return null },
+    },
+    git: { status: async () => ({ branch: 'main', head: 'abc123' }), localBranches: async () => ['main'] },
+    onFileChange: () => () => {},
+  } })
+  const project: Workspace = { id: 'local', name: 'Local', path: '/local', color: '', createdAt: 0, lastActiveAt: 0 }
+  const now = Date.now()
+  const session = (sessionId: string, name: string, ageMs: number): SessionListItem => ({
+    path: `/local/${sessionId}.jsonl`,
+    name,
+    preview: null,
+    sessionId,
+    lastModified: now - ageMs,
+    messageCount: 1,
+    projectPath: '/local',
+    projectName: 'Local',
+  })
+  const runtime = {
+    runtimeId: 'r1',
+    workspaceId: 'local',
+    sessionPath: '/local/s1.jsonl',
+    sessionId: 's1',
+    activity: null,
+    active: true,
+    status: 'running',
+    pid: null,
+    error: null,
+  } satisfies SessionRuntimeInfo
+  useAppStore.setState({
+    currentView: 'chat',
+    workspaces: [project],
+    activeWorkspace: project,
+    sessionList: [
+      session('s1', 'Kelvin support', 0),
+      session('s2', 'Rain forecast', 3 * DAY_MS),
+      session('s3', 'Archived work', 10 * DAY_MS),
+    ],
+    sessionRuntimes: { r1: runtime },
+    activeSessionRuntimeId: 'r1',
+    archivedSessions: { s3: now },
+  })
   document.addEventListener('keydown', handleAppShortcut, true)
   const host = document.getElementById('root')!
   const root = createRoot(host)
   const button = (label: string) => host.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
-  const projects = () => button(i18n.t('workspaceTabs.newIsolatedTabAriaLabel'))
+  const layoutTrigger = () => button(i18n.t('workspaceLayout.layout'))
+  const projects = () => button(i18n.t('projectSwitcher.triggerAriaLabel'))
+  const sessionTabClose = () => button(i18n.t('workspaceTabs.closeSessionTab'))
   const exit = () => button(i18n.t('workspaceLayout.exitFocusMode'))
   const press = (key: string, options?: KeyboardEventInit): boolean => {
     const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options })
@@ -35,111 +89,63 @@ export async function run(): Promise<ChromiumProbeResult[]> {
   }
   const results: ChromiumProbeResult[] = []
   try {
-    flushSync(() => root.render(
-      <I18nextProvider i18n={i18n}>
-        <WorkspaceTabs />
-        <StatusBar />
-      </I18nextProvider>
-    ))
-    const openProject = () => button(i18n.t('sidebar.openProjectFolder.ariaLabel'))
-    check(openProject(), 'Open project must be available on the project row')
-    flushSync(() => openProject()!.click())
-    await Promise.resolve()
-    check(folderPicks === 1 && useAppStore.getState().currentView === 'chat', 'Cancel keeps the current chat open')
-    const trigger = host.querySelector<HTMLButtonElement>('button[aria-expanded]')
-    check(trigger && projects(), 'The layout controls and projects must be available before entering focus')
-    flushSync(() => trigger.click())
-    const row = [...host.querySelectorAll('label')].find((label) => label.textContent === i18n.t('workspaceLayout.projectTabs'))
+    flushSync(() => root.render(<Shell />))
+    check(layoutTrigger() && projects(), 'The layout menu and the project switcher must be available')
+    check(sessionTabClose(), 'An open session must have a tab in the top bar')
+    flushSync(() => layoutTrigger()!.click())
+    const row = [...host.querySelectorAll('label')].find((label) => label.textContent === i18n.t('workspaceLayout.sessionTabs'))
     const checkbox = row?.querySelector('input')
-    check(checkbox, 'The layout menu must expose the project row')
+    check(checkbox, 'The layout menu must expose the session strip')
     checkbox.focus()
     flushSync(() => checkbox.click())
-    check(!projects(), 'Hiding project tabs must remove the row even with no active workspace')
-    check(press('Escape') && document.activeElement === trigger, 'Escape must be claimed and return focus to Layout')
-    results.push({ name: 'a hidden project row leaves keyboard access to the layout menu' })
+    check(!sessionTabClose() && projects(), 'Hiding the session strip must remove its tabs and keep the project switcher')
+    check(press('Escape') && document.activeElement === layoutTrigger(), 'Escape must be claimed and return focus to Layout')
+    flushSync(() => layoutTrigger()!.click())
+    flushSync(() => [...host.querySelectorAll('label')].find((label) => label.textContent === i18n.t('workspaceLayout.sessionTabs'))!.click())
+    check(sessionTabClose(), 'The session strip must come back')
+    results.push({ name: 'the session strip can be hidden and restored from the layout menu, which Escape closes' })
 
     const focusChord = { code: 'KeyB', ctrlKey: true, shiftKey: true }
     check(press('B', focusChord), 'The focus shortcut must claim the key')
-    check(button(i18n.t('common.showSidebar')) && exit(), 'A visible exit button must remain after the sidebar and tabs disappear')
-    check(openProject(), 'A project can still be opened in focus mode')
+    check(!projects() && exit(), 'Focus mode must hide the chrome and leave a visible exit')
     press('B', { ...focusChord, repeat: true })
     check(exit(), 'Holding the shortcut must not toggle twice')
     flushSync(() => exit()!.click())
-    check(!exit() && !projects() && useAppStore.getState().sidebarOpen, 'Restoration must respect the prior mixed layout')
-    results.push({ name: 'the visible restore control works when both tab rows are absent' })
-
-    const enter = button(i18n.t('workspaceLayout.focusMode'))
-    check(enter, 'Focus mode must be reachable from the status bar')
-    flushSync(() => enter.click())
-    check(exit(), 'The button must enter focus mode')
+    check(!exit() && projects() && useAppStore.getState().sidebarOpen, 'Leaving focus must restore the chrome')
     press('B', focusChord)
+    press('b', { code: 'KeyB', ctrlKey: true })
     check(!exit() && useAppStore.getState().sidebarOpen, 'The keyboard must restore the sidebar')
-    flushSync(() => useAppStore.getState().toggleSidebar())
-    check(button(i18n.t('common.showSidebar')), 'The sidebar must be recoverable without the project row')
-    results.push({ name: 'keyboard restore and the ordinary sidebar toggle remain independent' })
+    results.push({ name: 'focus mode hides the chrome, and its exit control and the sidebar shortcut restore it' })
 
-    // Isolate the tab rows from the status bar's Git and file-watching IPC
-    // while switching to a project that has not started a session yet.
-    flushSync(() => root.render(
-      <I18nextProvider i18n={i18n}>
-        <WorkspaceTabs />
-        <FocusModeControls />
-      </I18nextProvider>
-    ))
-    const project = { id: 'local', name: 'Local', path: '/local', color: '', createdAt: 0, lastActiveAt: 0 }
-    flushSync(() => useAppStore.setState({ workspaces: [project], activeWorkspace: project, customModelsEdited: true }))
-    const sessions = () => button(i18n.t('workspaceTabs.newSessionAriaLabel'))
-    check(sessions() && !projects(), 'The session row must work without the project row')
-    press('B', focusChord)
-    check(!sessions() && exit(), 'Focus must hide the session row even when it is the only row')
-    press('B', focusChord)
-    check(sessions() && !projects(), 'Exiting focus must restore only the session row')
-    flushSync(() => host.querySelector<HTMLButtonElement>('button[aria-expanded]')!.click())
-    for (const name of [i18n.t('workspaceLayout.sessionTabs'), i18n.t('workspaceLayout.projectTabs')]) {
-      const label = [...host.querySelectorAll('label')].find((item) => item.textContent === name)
-      check(label, `Missing layout control: ${name}`)
-      flushSync(() => label.click())
+    // The sidebar alone, so a session title in the list is not also a tab title.
+    const sidebarOnly = () => flushSync(() => root.render(<I18nextProvider i18n={i18n}><Sidebar /></I18nextProvider>))
+    sidebarOnly()
+    const openProject = () => button(i18n.t('sidebar.openProjectFolder.ariaLabel'))
+    check(openProject(), 'The sidebar can open another project')
+    flushSync(() => openProject()!.click())
+    await Promise.resolve()
+    check(folderPicks === 1 && useAppStore.getState().currentView === 'chat', 'Cancelling the folder picker keeps the current chat open')
+    check(host.textContent?.includes(i18n.t('sidebar.groups.today')) && host.textContent.includes(i18n.t('sidebar.groups.week')),
+      'Sessions must be grouped by recency')
+    const search = host.querySelector<HTMLInputElement>('input[type="search"]')
+    check(search, 'The sidebar must have a session search')
+    const setSearch = (value: string): void => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(search, value)
+      flushSync(() => { search.dispatchEvent(new Event('input', { bubbles: true })) })
     }
-    check(!sessions() && projects(), 'The project row must work without the session row')
-    results.push({ name: 'each row can remain visible on its own across focus changes' })
+    setSearch('rain')
+    check(host.textContent?.includes('Rain forecast') && !host.textContent.includes('Kelvin support'), 'The search must filter the list')
+    flushSync(() => button(i18n.t('sidebar.search.clearAriaLabel'))!.click())
+    check(host.textContent?.includes('Kelvin support'), 'Clearing the search must restore the list')
 
-    const showSidebar = () => flushSync(() => root.render(<I18nextProvider i18n={i18n}><Sidebar /></I18nextProvider>))
-    showSidebar()
-    check(openProject(), 'The sidebar can open another project without the tab row')
-    const section = (title: string) => [...host.querySelectorAll<HTMLButtonElement>('aside section button[aria-expanded]')]
-      .find(item => item.title === title)
-    const recent = i18n.t('sidebar.recentSessions.headingWithProject', { project: project.name })
-    const tools = i18n.t('sidebar.tools.sectionLabel')
-    const packages = i18n.t('sidebar.tools.packages')
-    const empty = i18n.t('sidebar.recentSessions.emptyInProject')
-    check(host.textContent?.includes(empty) && host.textContent.includes(packages), 'Both sections start open')
-    flushSync(() => section(recent)!.click())
-    check(!host.textContent?.includes(empty) && host.textContent?.includes(packages), 'Only Recent should collapse')
-    flushSync(() => section(tools)!.click())
-    flushSync(() => root.render(null))
-    showSidebar()
-    check(!host.textContent?.includes(packages) && !host.textContent?.includes(empty), 'Both choices survive remount')
-    flushSync(() => section(recent)!.click())
-    check(host.textContent?.includes(empty) && !host.textContent.includes(packages), 'Tools stays closed when Recent opens')
-    flushSync(() => section(tools)!.click())
-    check(host.textContent?.includes(packages), 'Tools can be restored')
-    results.push({ name: 'Recent and Tools collapse independently and survive sidebar remounts' })
-    const workspace = i18n.t('sidebar.nav.workspaceSection')
-    const activity = `${i18n.t('sidebar.nav.activitySection')} · ${project.name}`
-    const shows = (title: string, text: string) => section(title)?.closest('section')?.textContent?.includes(text)
-    const chat = i18n.t('sidebar.nav.chat')
-    const timeline = i18n.t('sidebar.nav.timeline')
-    flushSync(() => section(workspace)!.click())
-    check(!shows(workspace, chat) && shows(activity, timeline), 'Workspace must collapse independently')
-    flushSync(() => section(activity)!.click())
-    flushSync(() => root.render(null))
-    showSidebar()
-    check(section(activity)?.ariaExpanded === 'false' && section(workspace)?.ariaExpanded === 'false', 'Both navigation groups stay collapsed')
-    flushSync(() => section(workspace)!.click())
-    check(shows(workspace, chat) && !shows(activity, timeline), 'Activity should remain collapsed')
-    flushSync(() => section(activity)!.click())
-    check(host.textContent?.includes(timeline), 'Activity can be restored')
-    results.push({ name: 'Workspace and Activity restore independently after remount' })
+    const archivedToggle = () => [...host.querySelectorAll<HTMLButtonElement>('aside section button[aria-expanded]')]
+      .find((item) => item.title === i18n.t('sidebar.archived.collapseTitle'))
+    check(archivedToggle() && host.textContent?.includes('Archived work'), 'Archived sessions start expanded')
+    flushSync(() => archivedToggle()!.click())
+    check(!host.textContent?.includes('Archived work'), 'The archived section must collapse')
+    sidebarOnly()
+    check(!host.textContent?.includes('Archived work'), 'The collapsed archived section must survive a remount')
+    results.push({ name: 'the sidebar opens projects, filters sessions by search, and keeps its archived section state' })
     return results
   } finally {
     document.removeEventListener('keydown', handleAppShortcut, true)

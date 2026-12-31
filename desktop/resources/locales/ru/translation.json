@@ -68,7 +68,6 @@
       "unknownMimeType": "неизвестен",
       "unsupportedImageType": "Формат изображения не поддерживается ({{mimeType}}). Используйте PNG, JPEG, GIF или WebP."
     },
-    "closeFileTree": "Закрыть дерево файлов",
     "commandPopup": {
       "selectHint": "↑↓ навигация · Enter/Tab выбрать · Esc закрыть"
     },
@@ -84,6 +83,10 @@
     "council": {
       "planWithCouncil": "Планирование с советом",
       "startEngineFirst": "Запустите Pi/OMP для планирования с советом"
+    },
+    "dock": {
+      "closeAriaLabel": "",
+      "tabsAriaLabel": ""
     },
     "draftRecoveryFailed": "Не удалось прочитать или сохранить черновик на этом устройстве. Скопируйте его перед закрытием.",
     "emptyState": {
@@ -845,7 +848,6 @@
       "alreadyAttached": "Файл сессии уже подключён к работающему процессу",
       "attachedToDifferentWorkspace": "Сессия уже подключена к процессу другого проекта",
       "ompNoClone": "Движок OMP не поддерживает клонирование сессии",
-      "openInAnotherProcess": "Эта сессия открыта в другом процессе агента. Сначала закройте её там.",
       "openInAnotherWindow": "Эта сессия открыта в другом окне Pi Desktop. Сначала закройте её там.",
       "pathMustExist": "{{field}} должно указывать на существующий файл сессии Pi",
       "projectMismatch": "Проект сессии не совпадает с активным проектом",
@@ -1182,13 +1184,12 @@
     "openInEditor": "Открыть в редакторе",
     "openWithSystem": "Открыть в системном приложении",
     "refusal": {
-      "editorRunning": "В терминале этого проекта уже открыт редактор. Закройте его и повторите попытку.",
       "launchFailed": "Редактор не запустился.",
-      "noTerminalWorkspace": "Сначала откройте проект. Терминальные редакторы открываются в панели терминала проекта.",
       "notFound": "Этого файла или папки больше нет.",
       "outsideRoots": "Этот путь находится вне открытых проектов.",
       "runnableFile": "Этот файл может запуститься как программа, поэтому он не открывается в системном приложении.",
-      "systemOpenFailed": "Системе не удалось открыть этот файл или папку."
+      "systemOpenFailed": "Системе не удалось открыть этот файл или папку.",
+      "ternUnavailable": ""
     },
     "refusalTitle": "Не удалось открыть",
     "showInExplorer": "Показать в Проводнике",
@@ -1303,6 +1304,12 @@
       "target": "Цель: {{path}}",
       "title": "Разрешить {{tool}}?"
     }
+  },
+  "projectSwitcher": {
+    "dialogAriaLabel": "",
+    "triggerAriaLabel": "",
+    "triggerTitleNoProject": "",
+    "triggerTitleWithPath": ""
   },
   "quickChat": {
     "activeTasksCount_one": "Выполняется {{count}} задача",
@@ -1869,10 +1876,6 @@
       "description": "В конце хода {{agent}} может предложить до трёх следующих шагов: например, добавить тесты или проверить то, что не удалось. Нажмите шаг, чтобы вставить его в поле сообщения. Действует для сессий, запущенных после сохранения.",
       "label": "Предлагать следующие шаги"
     },
-    "terminalFontSize": {
-      "description": "Размер шрифта панели терминала",
-      "label": "Размер шрифта терминала"
-    },
     "theme": {
       "deleteConfirmMessage": "Удалить тему «{{themeName}}»? Это действие необратимо.",
       "deleteConfirmTitle": "Удалить тему",
@@ -1947,7 +1950,6 @@
         "int8": "Версия для CPU (int8)"
       },
       "remove": "Удалить",
-      "restartRequired": "Перезапустите Pi Desktop, чтобы применить изменение.",
       "runOn": "Выполнять на",
       "runtimeCpu": "Работает на процессоре (CPU) с версией каждой модели для CPU.",
       "runtimeCpuNoGpu": "Подходящая видеокарта не найдена. Распознавание работает на процессоре (CPU) с версией каждой модели для CPU.",
@@ -1993,13 +1995,19 @@
       "heading_many": "В архиве ({{count}})",
       "heading_other": "В архиве ({{count}})"
     },
+    "groups": {
+      "older": "",
+      "pinned": "",
+      "today": "",
+      "week": "",
+      "yesterday": ""
+    },
     "header": {
       "closeSidebar": "Закрыть боковую панель",
       "homeAriaLabel": "Главная",
       "homeTitle": "Главная (Esc — к запуску задач)"
     },
     "nav": {
-      "activitySection": "Активность",
       "chat": "Чат",
       "missionControl": "Центр управления",
       "missionControlTitle": "Все фоновые сессии и процессы",
@@ -2010,14 +2018,11 @@
       "timelineTitleWithProject": "Хронология {{project}}",
       "workflows": "Рабочие процессы",
       "workflowsTitleNoProject": "Все запуски процессов (проект не открыт)",
-      "workflowsTitleWithProject": "Запуски процессов в {{project}}",
-      "workspaceSection": "Проект"
+      "workflowsTitleWithProject": "Запуски процессов в {{project}}"
     },
     "newSessionButton": {
       "label": "Новая сессия",
-      "openProjectToBegin": "Откройте проект для начала",
       "shortcutKbd": "Ctrl N",
-      "startsIn": "Запускается в {{project}}",
       "titleNoProject": "Сначала откройте проект",
       "titleWithShortcut": "Начать новую сессию в этом проекте (Ctrl/Cmd+N)"
     },
@@ -2032,6 +2037,11 @@
       "headingWithProject": "Недавние в {{project}}",
       "startOneNow": "Начать сессию",
       "viewAll": "Показать все"
+    },
+    "search": {
+      "clearAriaLabel": "",
+      "noResults": "",
+      "placeholder": ""
     },
     "sessionNamePlaceholder": "Название сессии",
     "sessionRow": {
@@ -2111,7 +2121,7 @@
     "hint": "Выберите доверенный хост из настроек SSH или введите адрес. Можно вставить ssh и псевдоним.",
     "host": "Псевдоним SSH или пользователь@хост",
     "installConnect": "Установить и подключиться",
-    "installDetail": "npm установит помощник и node-pty в ~/.local/share/pi-desktop-ssh. Порт не открывается.",
+    "installDetail": "npm установит помощник в ~/.local/share/pi-desktop-ssh. Порт не открывается.",
     "installPrompt": "Установить или обновить помощник Pi Desktop на {{host}}?",
     "invalidFolder": "Папка не существует или недоступна.",
     "lastProjects": "Снова открыть проекты прошлого сеанса",
@@ -2264,10 +2274,9 @@
     }
   },
   "statusBar": {
-    "compact": "сжать",
     "compactContextTitle": "Сжать контекст — обобщить переписку для освобождения места",
-    "compacting": "сжатие…",
     "contextUsage": "Контекст: {{tokens}} / {{contextWindow}} токенов",
+    "costTitle": "",
     "followUpQueued_one": "Продолжений в очереди: {{count}}",
     "followUpQueued_few": "Продолжений в очереди: {{count}}",
     "followUpQueued_many": "Продолжений в очереди: {{count}}",
@@ -2285,12 +2294,7 @@
     "steerQueued_many": "Указаний в очереди: {{count}}",
     "steerQueued_other": "Указаний в очереди: {{count}}",
     "streaming": "получение ответа",
-    "waitingOnPromptElsewhere": "{{agent}} ждёт ответа в другом проекте; переключитесь туда, чтобы ответить",
-    "workflowCount_one": "{{count}} процесс",
-    "workflowCount_few": "{{count}} процесса",
-    "workflowCount_many": "{{count}} процессов",
-    "workflowCount_other": "{{count}} процесса",
-    "workflowsFallback": "процессы"
+    "waitingOnPromptElsewhere": "{{agent}} ждёт ответа в другом проекте; переключитесь туда, чтобы ответить"
   },
   "store": {
     "confirm": {
@@ -2407,20 +2411,16 @@
     "taskPlaceholder": "Исправь падающие тесты, объясни причину и подготовь изменения к проверке…"
   },
   "terminal": {
-    "clearAriaLabel": "Очистить терминал",
-    "clearTitle": "Очистить",
     "hideTitle": "Скрыть терминал (оболочка продолжит работу)",
     "maximizeLabel": "Развернуть терминал",
-    "restartHint": "Нажмите любую клавишу, чтобы запустить новую оболочку",
+    "notInstalled": "",
     "restoreLabel": "Восстановить размер терминала",
-    "sendOutputToChat": "",
-    "sendSelectionToChat": "",
+    "retry": "",
     "sendToChatTitle": "",
-    "tabs": {
-      "editor": "Редактор",
-      "shell": "Терминал"
-    },
-    "title": "Терминал"
+    "starting": "",
+    "title": "Терминал",
+    "unavailable": "",
+    "workspaceFailed": ""
   },
   "themes": {
     "builtin": {
@@ -2616,6 +2616,9 @@
       "summaryNext_other": "создано {{count}} файла"
     }
   },
+  "topBar": {
+    "dockAriaLabel": ""
+  },
   "tray": {
     "show": "Показать Pi Desktop",
     "stillRunningBody": "Окно свёрнуто в системный трей. Нажмите значок в трее, чтобы открыть его, или выберите «Выйти» для завершения работы.",
@@ -2786,21 +2789,17 @@
     "exitFocusMode": "Выйти из режима фокусировки",
     "focusMode": "Режим фокусировки",
     "layout": "Вид",
-    "projectTabs": "Вкладки проектов",
     "sessionTabs": "Вкладки сессий"
   },
   "workspaceTabs": {
     "closeSessionTab": "Закрыть вкладку сессии",
     "closeTabAriaLabel": "Закрыть {{name}}",
-    "closeTools": "Закрыть инструменты",
     "newIsolatedTabAriaLabel": "Новая изолированная вкладка Git",
     "newIsolatedTabTitle": "Новая изолированная вкладка Git (нужен Git-проект)",
     "newLinkedTaskAriaLabel": "Новая связанная задача",
     "newLinkedTaskTitle": "Новая связанная задача в нескольких репозиториях",
     "newSessionAriaLabel": "Новая сессия в этом проекте",
     "newSessionFallback": "Новая сессия",
-    "sessions": "Сессии",
-    "sessionTabTitleRenamable": "{{path}}\n\nДвойной щелчок — переименовать · правой кнопкой — действия",
-    "tools": "Инструменты"
+    "sessionTabTitleRenamable": "{{path}}\n\nДвойной щелчок — переименовать · правой кнопкой — действия"
   }
 }

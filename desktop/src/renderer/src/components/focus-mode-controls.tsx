@@ -10,7 +10,6 @@ import { formatShortcut } from '../../../shared/keyboard-shortcuts'
 function LayoutMenu(): React.JSX.Element {
   const { t } = useTranslation()
   const sidebarOpen = useAppStore((state) => state.sidebarOpen)
-  const projectTabsVisible = useAppStore((state) => state.projectTabsVisible)
   const sessionTabsVisible = useAppStore((state) => state.sessionTabsVisible)
   const toggleLayout = useAppStore((state) => state.toggleLayout)
   const [open, setOpen] = useState(false)
@@ -44,22 +43,22 @@ function LayoutMenu(): React.JSX.Element {
         ref={trigger}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        className="flex h-6 items-center gap-1.5 rounded px-1.5 text-muted transition-colors hover:bg-surface-hover hover:text-primary focus-visible:ring-2 focus-visible:ring-focus aria-expanded:bg-card aria-expanded:text-primary"
+        className="flex h-7 w-7 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-hover hover:text-primary focus-visible:ring-2 focus-visible:ring-focus aria-expanded:bg-card aria-expanded:text-primary"
         onClick={() => setOpen((shown) => !shown)}
+        title={t('workspaceLayout.layout')}
+        aria-label={t('workspaceLayout.layout')}
       >
-        <PanelsTopLeft size={14} aria-hidden="true" />
-        {t('workspaceLayout.layout')}
+        <PanelsTopLeft size={15} aria-hidden="true" />
       </button>
       {open && (
         <div
           id={panelId}
           role="group"
           aria-label={t('workspaceLayout.layout')}
-          className="absolute bottom-full start-0 z-50 mb-1 w-max min-w-44 max-w-[80vw] rounded-lg border border-border-strong bg-surface p-1 shadow-lg"
+          className="absolute end-0 top-full z-50 mt-1 w-max min-w-44 max-w-[80vw] rounded-lg border border-border-strong bg-surface p-1 shadow-lg"
         >
           {([
             ['sidebarOpen', sidebarOpen, t('settings.shortcuts.sidebar')],
-            ['projectTabsVisible', projectTabsVisible, t('workspaceLayout.projectTabs')],
             ['sessionTabsVisible', sessionTabsVisible, t('workspaceLayout.sessionTabs')],
           ] as const).map(([item, checked, label]) => (
             <label key={item} className="flex min-h-8 cursor-pointer items-center gap-2 rounded px-2 py-1 text-secondary hover:bg-surface-hover hover:text-primary">
@@ -73,30 +72,51 @@ function LayoutMenu(): React.JSX.Element {
   )
 }
 
-export function FocusModeControls(): React.JSX.Element {
+function FocusToggle({ showLabel }: { showLabel: boolean }): React.JSX.Element {
   const { t } = useTranslation()
   const focusMode = useAppStore((state) => state.focusMode)
   const toggleLayout = useAppStore((state) => state.toggleLayout)
   const shortcut = useAppStore((state) => activeShortcuts(state).focusMode)
   const action = focusMode ? t('workspaceLayout.exitFocusMode') : t('workspaceLayout.focusMode')
   return (
-    <div className="me-2 flex shrink-0 items-center gap-0.5">
-      {!focusMode && <LayoutMenu />}
-      <button
-        type="button"
-        onClick={() => toggleLayout('focusMode')}
-        title={shortcut ? t('settings.shortcuts.actionWithShortcut', {
-          action, shortcut: formatShortcut(shortcut, window.piDesktop.system.platform),
-        }) : action}
-        aria-label={action}
-        className={clsx(
-          'flex h-6 min-w-6 items-center justify-center gap-1.5 rounded transition-colors hover:bg-surface-hover hover:text-primary focus-visible:ring-2 focus-visible:ring-focus',
-          focusMode ? 'bg-accent-bg px-1.5 text-accent-fg' : 'text-muted'
-        )}
-      >
-        <Focus size={14} aria-hidden="true" />
-        {focusMode && action}
-      </button>
+    <button
+      type="button"
+      onClick={() => toggleLayout('focusMode')}
+      title={shortcut ? t('settings.shortcuts.actionWithShortcut', {
+        action, shortcut: formatShortcut(shortcut, window.piDesktop.system.platform),
+      }) : action}
+      aria-label={action}
+      className={clsx(
+        'flex h-7 min-w-7 items-center justify-center gap-1.5 rounded-md transition-colors hover:bg-surface-hover hover:text-primary focus-visible:ring-2 focus-visible:ring-focus',
+        focusMode ? 'bg-accent-bg px-2 text-accent-fg' : 'text-muted'
+      )}
+    >
+      <Focus size={15} aria-hidden="true" />
+      {showLabel && action}
+    </button>
+  )
+}
+
+/** The layout menu and the focus-mode toggle, for the top bar. */
+export function LayoutControls(): React.JSX.Element {
+  return (
+    <div className="flex shrink-0 items-center gap-0.5">
+      <LayoutMenu />
+      <FocusToggle showLabel={false} />
+    </div>
+  )
+}
+
+/**
+ * The way out of focus mode, which hides the sidebar and the top bar. Renders
+ * nothing outside focus mode.
+ */
+export function FocusModeControls(): React.JSX.Element | null {
+  const focusMode = useAppStore((state) => state.focusMode)
+  if (!focusMode) return null
+  return (
+    <div className="flex items-center rounded-md border border-border-strong bg-surface/95 p-0.5 shadow-sm backdrop-blur-sm">
+      <FocusToggle showLabel />
     </div>
   )
 }

@@ -16,9 +16,8 @@ type CommandShortcutAction = Exclude<ShortcutAction, 'pushToTalk' | 'globalDicta
 type ShortcutListenerPhase = 'capture' | 'bubble'
 
 const SHORTCUT_RECORDER_SELECTOR = '[data-shortcut-recorder]'
-// Root elements of the CodeMirror code editor and the xterm terminal.
+// Root element of the CodeMirror code editor.
 const CODE_EDITOR_SELECTOR = '.cm-editor'
-const TERMINAL_SELECTOR = '.xterm'
 
 // The push-to-talk binding while its key is held down, so the matching key-up ends it.
 let heldPushToTalk: string | null = null
@@ -121,23 +120,14 @@ function targetIsWithin(event: KeyboardEvent, selector: string): boolean {
   return event.target instanceof Element && event.target.closest(selector) !== null
 }
 
-/** Ctrl with no other modifier: the keys that xterm can send to the shell as control characters. */
-function isPlainCtrlChord(event: KeyboardEvent): boolean {
-  return event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey
-}
-
 /**
  * The listener that runs the shortcut `event` matches. In the code editor, the bubble listener
- * for every key, so the editor's own commands (indent, find next, fold) keep their keys. In the
- * terminal, the bubble listener for plain Ctrl chords: xterm sends Ctrl+K, Ctrl+B (the tmux
- * prefix) or Ctrl+[ (Escape) to the shell and stops the event, and lets a chord it has no
- * character for (Ctrl+Comma) bubble on. The terminal toggle never waits, so it closes the
- * terminal from inside it. All other keys, the capture listener.
+ * for every key, so the editor's own commands (indent, find next, fold) keep their keys. All
+ * other keys, the capture listener. Keys typed in the terminal never reach the window: its
+ * client has the focus, and main hands the terminal shortcut back (tern-guest-session.ts).
  */
-function shortcutPhase(event: KeyboardEvent, action: ShortcutAction): ShortcutListenerPhase {
-  if (targetIsWithin(event, CODE_EDITOR_SELECTOR)) return 'bubble'
-  const terminalKey = action !== 'terminal' && isPlainCtrlChord(event) && targetIsWithin(event, TERMINAL_SELECTOR)
-  return terminalKey ? 'bubble' : 'capture'
+function shortcutPhase(event: KeyboardEvent): ShortcutListenerPhase {
+  return targetIsWithin(event, CODE_EDITOR_SELECTOR) ? 'bubble' : 'capture'
 }
 
 /** The one dispatch path of both listeners: each runs only the shortcuts that belong to its phase. */
@@ -153,7 +143,7 @@ function dispatchAppShortcut(event: KeyboardEvent, phase: ShortcutListenerPhase)
   if (!action || action === 'globalDictation') return
   // a split pane runs these for its own session
   if (PANE_SHORTCUT_ACTIONS.has(action) && targetIsWithin(event, CHAT_PANE_SELECTOR)) return
-  if (shortcutPhase(event, action) !== phase) return
+  if (shortcutPhase(event) !== phase) return
   event.preventDefault()
   event.stopPropagation()
   if (event.repeat) return
@@ -177,7 +167,7 @@ export function handleAppShortcut(event: KeyboardEvent): void {
   dispatchAppShortcut(event, 'capture')
 }
 
-/** Bubble phase: runs a shortcut that waits for the code editor or the terminal, when they leave its key alone. */
+/** Bubble phase: runs a shortcut the code editor left alone. */
 export function handleAppShortcutAfterTarget(event: KeyboardEvent): void {
   dispatchAppShortcut(event, 'bubble')
 }

@@ -6,9 +6,7 @@ import { ArchivedSessionsManager } from '../archived-sessions'
 import { SessionTimestampStore } from '../session-timestamp-store'
 import { PINNED_SESSIONS_FILE_NAME } from '../pinned-sessions'
 import { createSessionUnreadTracker, UNREAD_SESSIONS_FILE_NAME, type SessionUnreadTracker } from '../session-unread'
-import { TerminalService } from '../terminal-service'
-import { WorkspaceTerminals } from '../workspace-terminals'
-import { EDITOR_TERMINAL_KEY_SUFFIX, workspaceTerminalKeys } from '../../shared/terminal-slot'
+import { createTernHost, TernService, type TernHost } from '../tern-service'
 import { NotesManager } from '../notes-manager'
 import { GlobalDictationShortcut } from '../global-dictation-shortcut'
 import { IPC_CHANNELS } from '../../shared/ipc-contracts'
@@ -28,20 +26,21 @@ export interface IpcContext {
   pinnedSessions: SessionTimestampStore
   unreadSessions: SessionUnreadTracker
   notesManager: NotesManager
-  terminalService: WorkspaceTerminals
+  ternService: TernService
   globalDictationShortcut: GlobalDictationShortcut
   quickChatShortcut: GlobalDictationShortcut
   assertMainSender(event: IpcMainInvokeEvent): void
 }
 
-export function createIpcContext(workspaceManager: WorkspaceManager, getMainWindow: () => BrowserWindow | null = () => null): IpcContext {
+export function createIpcContext(
+  workspaceManager: WorkspaceManager,
+  getMainWindow: () => BrowserWindow | null = () => null,
+  ternHost: TernHost = createTernHost(),
+): IpcContext {
   const tagManager = new SessionTagManager()
   const archivedSessions = new ArchivedSessionsManager()
   const pinnedSessions = new SessionTimestampStore(PINNED_SESSIONS_FILE_NAME)
-  const terminalService = new WorkspaceTerminals(() => new TerminalService(), (key) => key.endsWith(EDITOR_TERMINAL_KEY_SUFFIX))
-  workspaceManager.onWorkspaceRemoved((workspaceId) => {
-    for (const key of workspaceTerminalKeys(workspaceId)) terminalService.stop(key)
-  })
+  const ternService = new TernService(ternHost)
   const notesManager = new NotesManager()
 
   // Absolute paths the user explicitly picked via the native open dialog. The
@@ -102,7 +101,7 @@ export function createIpcContext(workspaceManager: WorkspaceManager, getMainWind
     pinnedSessions,
     unreadSessions,
     notesManager,
-    terminalService,
+    ternService,
     globalDictationShortcut,
     quickChatShortcut,
     assertMainSender,

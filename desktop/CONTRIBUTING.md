@@ -215,7 +215,7 @@ src/
 │   ├── file-service.ts        # File tree, search, git, file write
 │   ├── git-worktree.ts        # Isolated worktrees for tasks
 │   ├── git-conveyor.ts        # Validated commit, push, and PR commands
-│   ├── terminal-service.ts    # node-pty PTY management
+│   ├── tern-service.ts        # Tern: the web server the panel embeds, and each workspace's pane
 │   ├── session-tags.ts        # Tag persistence
 │   └── archived-sessions.ts   # Archived session persistence
 ├── preload/index.ts           # Secure contextBridge API

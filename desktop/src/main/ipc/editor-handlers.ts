@@ -3,7 +3,6 @@ import { stat } from 'node:fs/promises'
 import { ipcMain, shell } from 'electron'
 import { IPC_CHANNELS } from '../../shared/ipc-contracts'
 import { isOpenPathAction, type DetectedEditor, type OpenPathRequest } from '../../shared/editors'
-import { terminalKey } from '../../shared/terminal-slot'
 import { isMissingPathError, resolveRealPath } from '../../../resources/path-within'
 import { appLog } from '../app-log'
 import { escapeCmdSpawn } from '../cmd-escape'
@@ -13,14 +12,12 @@ import { createPathOpener } from '../path-opener'
 import { isCmdShim } from '../pi-binary-resolution'
 import { getSessionRoots } from '../pi-paths'
 import { getPiResolution, RESOLUTION_DEPS } from '../pi-rpc-manager'
-import { terminalProgramFor } from '../terminal-program'
 import { childProcessEnv } from '../windows-exe-search'
 import type { IpcContext } from './context'
 import { loadAppSettings } from './settings'
 import { isObject, isString } from './validation'
 
 const IS_WINDOWS = process.platform === 'win32'
-const WINDOWS_CMD = 'cmd.exe'
 const MIN_LINE = 1
 const LOG_SCOPE = 'editor'
 
@@ -68,7 +65,7 @@ function launchDetached(executable: string, args: string[], cwd: string, pathEnv
 }
 
 export function registerEditorHandlers(ctx: IpcContext): void {
-  const { workspaceManager, terminalService } = ctx
+  const { workspaceManager, ternService } = ctx
   let cachedInstalls: EditorInstall[] | null = null
 
   function installs(): EditorInstall[] {
@@ -86,11 +83,19 @@ export function registerEditorHandlers(ctx: IpcContext): void {
     installs,
     forgetInstalls: () => { cachedInstalls = null },
     launch: (executable, args, cwd) => launchDetached(executable, args, cwd, getPiResolution().pathEnv),
-    activeWorkspaceId: () => workspaceManager.getActiveWorkspace()?.id ?? null,
-    isEditorTerminalRunning: (workspaceId) => terminalService.isRunning(terminalKey(workspaceId, 'editor')),
-    prepareEditorTerminal: (workspaceId, program) => terminalService.prepare(terminalKey(workspaceId, 'editor'), program),
-    terminalProgram: (executable, args) =>
-      terminalProgramFor(executable, args, IS_WINDOWS, process.env.ComSpec ?? process.env.COMSPEC ?? WINDOWS_CMD),
+    activeWorkspace: () => {
+      const workspace = workspaceManager.getActiveWorkspace()
+      return workspace ? { name: workspace.name, path: workspace.path } : null
+    },
+    openInTern: async (sessionName, dir, executable, args) => {
+      try {
+        await ternService.openTerminalEditor(sessionName, dir, executable, args)
+        return true
+      } catch (error) {
+        appLog.warn(LOG_SCOPE, `Could not open ${executable} in Tern`, error)
+        return false
+      }
+    },
     openWithSystem: async (path) => (await shell.openPath(path)) === '',
     reveal: (path) => shell.showItemInFolder(path),
   })

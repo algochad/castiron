@@ -95,13 +95,13 @@ src/
 │   ├── chat-width.ts             # Chat column width setting values (normal / full)
 │   ├── keep-awake.ts             # Keep-awake modes (off / while agents work / always) and status values
 │   ├── editors.ts                # Editor ids, open-path request/result types, preferred-editor fallback rule
-│   ├── terminal-slot.ts          # Terminal slots (shell, editor) of a workspace and their PTY pool keys
+│   ├── tern.ts                   # Tern web client partition and the status the renderer sees
 │   ├── terminal-height.ts        # Default and bounds for the resizable terminal
 │   ├── typesafe.ts               # TypeSafe (Jev) values shared by both processes
 │   ├── voice-models.ts           # On-device speech-to-text model catalog (other voice-*.ts hold dictation helpers)
 │   ├── voice-server.ts           # Transcription server settings, endpoint rule, which transcriber dictation uses
 │   ├── workflow-control.ts       # Control eligibility for persisted workflow runs
-│   └── theme/                    # Theme-file format, resolver, syntax defaults, tokens
+│   └── theme/                    # Theme-file format, resolver, syntax defaults, tokens, colour maths (contrast, OKLab mix)
 ├── main/
 │   ├── index.ts                  # App lifecycle, window creation, hardening
 │   ├── window-hints.ts           # Optional window title label from the environment
@@ -124,7 +124,7 @@ src/
 │   ├── pi-binary-resolution.ts   # Locate and identify installed pi/omp executables
 │   ├── pi-paths.ts               # Per-engine session-store roots; which engine owns a session file
 │   ├── omp-paths.ts              # OMP's directories for the profile OMP runs under
-│   ├── pi-dotenv.ts              # Read ~/.pi/.env for agent processes, the terminal, and Diagnostics
+│   ├── pi-dotenv.ts              # Read ~/.pi/.env for agent processes and Diagnostics
 │   ├── agent-resources.ts        # Path of a file shipped in resources/ (an agent extension), dev and packaged
 │   ├── latest-project-session.ts # Per-engine session directories of a project; its latest session
 │   ├── streaming-text-tracker.ts # Offsets of streamed text, so a view that returns mid-message stays in sync
@@ -142,9 +142,9 @@ src/
 │   ├── commit-message-generator.ts # One-shot engine run that suggests a commit subject
 │   ├── commit-message-service.ts # Commit message suggestions cached per workspace and diff
 │   ├── file-service.ts           # Folder listings for the tree, search, git status, disk watcher (native recursive on Windows/macOS, one watch per folder on Linux), read/write
-│   ├── terminal-service.ts       # node-pty PTY management
-│   ├── workspace-terminals.ts    # One PTY per workspace, independent of the visible panel
-│   ├── terminal-program.ts       # The program an editor PTY starts: direct, or through cmd.exe for a Windows shim
+│   ├── tern-service.ts           # Tern: the web server the panel embeds, and each workspace's pane in its daemon
+│   ├── tern-guest.ts             # Pure rules of the Tern client <webview>: links, permissions, the terminal shortcut
+│   ├── tern-guest-session.ts     # Applies those rules to the Tern partition and its guests
 │   ├── editor-detection.ts       # Editor table, install paths, PATH probe, line arguments per editor family
 │   ├── open-path-policy.ts       # Open-path roots, containment, runnable-file check
 │   ├── path-opener.ts            # Open in editor / with system app / show in folder, effects injected
@@ -248,7 +248,6 @@ src/
         ├── send-queue.ts         # Messages sent while the agent works, per workspace; the store sends the oldest at turn end
         ├── frame-batch.ts        # Hold streamed message_update events until the next frame (main store and Quick Chat); other events apply them first
         ├── streaming-markdown.ts # Split a streaming answer into finished Markdown blocks, the tail being written, and an open code fence
-        ├── editor-terminal-state.ts # Store reducers for a workspace's Editor terminal tab
         ├── turn-activity.ts      # Running-turn elapsed time and the "no event for 30 s" stall rule
         ├── reattached-tool-calls.ts # Mark unfinished tool calls as running when a view returns mid-turn
         ├── claude-cli-markers.ts # Parse pi-claude-cli tool markers into tool cards
@@ -261,7 +260,7 @@ src/
         ├── utils/
         │   ├── app-shortcuts.ts  # Dispatch configurable shortcuts to app actions
         │   ├── commit-push-shortcut.ts # Review / Commit and push shortcut flow
-        │   ├── tab-navigation.ts # Project/session tab order, closed project tabs, next/previous tab
+        │   ├── tab-navigation.ts # Project order in the switcher, closed projects, session tab order, next/previous tab
         │   ├── planning-prompt.ts # Plan/read-only prompt wrapper
         │   ├── compose-prompt.ts # Typed text + staged files -> prompt (text files inlined as data, images as blocks)
         │   ├── browser-pick-attachments.ts # Browser pane pick -> composer attachments (text block + PNG)
@@ -291,14 +290,16 @@ src/
         │   ├── preview-load-error.ts # Preview load/save failure kept as data, translated at render
         │   ├── chat-width.ts     # Chat column width setting -> message/composer max-width classes
         │   ├── process-status-label.ts # Translated agent process status (status popover, Diagnostics)
-        │   ├── extension-status-line.ts # Extension statuses as plain text: the status bar's (by key) and the subagent strip's
+        │   ├── extension-status-line.ts # Extension statuses as plain text: the sidebar footer's (by key) and the subagent strip's
         │   ├── open-path-action.ts # Run an open-path action: show the Editor tab, or the refusal with its follow-up
         │   ├── open-path-refusal.ts # Open-path refusal -> message and follow-up action
         │   └── workflow-runs.ts  # Session id used to scope workflow runs
         └── components/
-            ├── sidebar.tsx        # Workspace switcher, nav, sessions grouped by folder, inline rename
+            ├── sidebar.tsx        # Nav, session search, sessions by recency (by folder with no project open), inline rename, engine status and tool row
+            ├── sidebar-session-groups.ts # Recency buckets of the session list, session search matcher
             ├── sidebar-session-labels.ts # Session row label helpers
-            ├── home-screen.tsx    # Full Home launcher (stats, recents, open folder / new session)
+            ├── castiron-logo.tsx  # The brand mark as inline SVG in theme tokens, so it repaints with the theme
+            ├── home-screen.tsx    # Home launcher (stats, recents, open folder / new session), shown inside the sidebar + top bar
             ├── task-launcher.tsx  # New-task modal that starts a real background session
             ├── mission-control.tsx # Global live-session and workflow inbox
             ├── git-conveyor-actions.tsx # Git bar: Commit, Commit + Push, Push, PR / Open PR #N, commit dialog
@@ -351,7 +352,7 @@ src/
             ├── session-menu-position.ts # Session menu placement
             ├── timeline.tsx       # Agent activity timeline
             ├── review-rail.tsx    # Review panel: permissions, approvals, changed files, session status
-            ├── chat-tool-rail.tsx # Right-edge icon rail: review, files, diff, subagents, browser, and terminal toggles
+            ├── chat-dock-tabs.tsx # Tabs across the chat's side panel: files, diff, subagents, browser
             ├── package-browser.tsx # Package/skill browser, fetch-once + local filter, update check
             ├── skills-panel.tsx   # Skills browser: search, user-made groups (settings `skillGroups`)
             ├── notes-panel.tsx    # Reusable prompts/notes
@@ -360,11 +361,10 @@ src/
             ├── sidebar-activity.ts # Workspace activity dot mapping for the sidebar
             ├── diagnostics-panel.tsx # Diagnostics view (Pi binary, providers, permissions, log)
             ├── file-tree.tsx      # File tree + search + preview
-            ├── webview-tag.tsx    # Typed `<webview>` tag shared by the file preview and the Browser pane
+            ├── webview-tag.tsx    # Typed `<webview>` tag shared by the file preview, the Browser pane and the Tern client
             ├── browser-pane.tsx   # Browser view of the chat side slot: address bar, history, zoom, element picker
             ├── diff-viewer.tsx    # Git diff viewer: session filter, discard, open file
-            ├── terminal.tsx       # ANSI terminal, resizable
-            ├── terminal-clipboard.ts # Ctrl+C / Ctrl+V copy and paste rules per OS
+            ├── terminal.tsx       # Tern's web client in a <webview>, resizable
             ├── context-menu.tsx   # Right-click context menu, themed confirm dialog
             ├── error-boundary.tsx # Renderer error boundary
             ├── app-crash-screen.tsx # Root boundary fallback: Reload and Copy details
@@ -384,11 +384,12 @@ src/
             ├── thinking-level-selector.tsx # Thinking level picker
             ├── tool-call-icon.ts  # Icon per tool-call operation
             ├── workflow-navigator.tsx # Workflow runs navigator
-            ├── repo-bar.tsx       # Linked task repositories under the tab bar; selecting one switches the panels to it
+            ├── repo-bar.tsx       # Linked task repositories under the top bar; selecting one switches the panels to it
             ├── linked-task-dialog.tsx # Start or edit a linked task across a repo set's repositories
             ├── ship-all-dialog.tsx # Ship all: one commit message and pull request text for every changed repository
             ├── split-panes.tsx    # Chat columns beside the main chat, one session each (the Quick Chat view in pane mode)
-            └── workspace-tabs.tsx # Project tabs (drag to reorder) and the project's session tabs
+            ├── top-bar.tsx        # The one row of chrome: project switcher, branch, session tabs, status, tool toggles, layout menu
+            └── project-switcher.tsx # The project list behind the top bar's project button (drag to reorder, rename, close)
 resources/
 ├── pi-desktop-permissions.ts     # Pi extension that enforces permission modes and rules
 ├── pi-desktop-repo-set.ts        # Pi extension that tells the agent the repositories of a linked task
@@ -410,14 +411,14 @@ resources/
 - The two engines keep separate session stores: Pi under `~/.pi/agent/sessions`, OMP under `~/.omp/agent/sessions`. OMP ignores `--session-dir` for new sessions, so no shared store is forced; the session index reads both roots.
 - Each session list row carries the engine that owns it (`SessionListItem.engine`, set from the store it was found in). Opening, forking, or resuming a session starts the engine that wrote it, not the configured default (`engineForBoundSession` in `pi-paths.ts` is the single rule).
 - Tool names differ per engine (Pi ships `find`/`ls`, OMP ships `glob`), so Plan/Read-only mode derives its tool list from the session's engine, never from the configured one.
-- Every surface that names the running agent (status bar, empty chat, permission prompts, Diagnostics, session tags) reads `shared/agent-engine-label.ts`; the permission extension gets the label through `PI_DESKTOP_AGENT_LABEL`. Session rows show the Pi/OMP tag only when both engines appear in one list.
+- Every surface that names the running agent (sidebar footer, empty chat, permission prompts, Diagnostics, session tags) reads `shared/agent-engine-label.ts`; the permission extension gets the label through `PI_DESKTOP_AGENT_LABEL`. Session rows show the Pi/OMP tag only when both engines appear in one list.
 - OMP specifics: protocol-v2 chunked frames are decoded with the limits the engine advertises in its ready frame. OMP starts subagents in a new process group, so shutdown walks the descendant tree before it sends signals. OMP's plugin verbs back the package actions. OMP reports a manual compaction as `manual_compaction_start`/`manual_compaction_end`; `PiRpcManager` renames them to Pi's `compaction_start`/`compaction_end` (reason `manual`) as they arrive (`omp-events.ts`), so the chat notices, timeline and compact buttons handle one shape.
 - OMP RPC gaps the GUI bridges: OMP has no `fork`/`clone`/`get_fork_messages`/`get_commands`. Fork maps to OMP's `branch` (same entryId argument), fork candidates are read from the session file (`omp-fork-points.ts`), the Clone action is hidden under OMP, and the command catalog uses `get_available_commands` (`skills-mcp-handlers.ts`). OMP reports its own commands with source `builtin`; a GUI action of the same name replaces it, and the rest are sent as typed text, which OMP runs. A session OMP loads from disk leaves stopped answers out of `get_messages`; they are read back from the file (`omp-stopped-answers.ts`).
 - OMP names the session directory of a project under the home or temporary directory `-<relative path>` / `-tmp-<relative path>` (`ompSessionDirName`). Resume Last Session reads only the selected engine's store. Session tabs are live runtimes and are not restored after a restart: only the resume target starts.
 - Per-engine config files: Pi keeps `~/.pi/agent/models.json` (JSON); OMP 18 keeps `~/.omp/agent/models.yml` (YAML). `models-file.ts` resolves and (de)serializes both, and keeps reading a not-yet-migrated OMP `models.json`. OMP's installed-package list comes from `omp plugin list --json` (`omp-plugin-list.ts`), not from a settings.json `packages` array. `omp plugin upgrade` covers marketplace plugins only, so an npm plugin updates by reinstalling from its dist-tag with its feature selection and disabled state carried over (`package-updates.ts`). Per-engine IPC decisions read `ipc/active-engine.ts`, so the active session's engine wins over the configured default.
 - Session names: Pi appends `session_info` records; OMP rewrites a fixed first-line `{"type":"title"}` slot. `session-name.ts`/`session-metadata.ts` read both (session_info outranks the title slot).
 - Skills are listed per engine (`skills-discovery.ts`): Pi scans `~/.pi/agent/skills`, `~/.agents/skills` and project `.pi/skills`/`.agents/skills` recursively; OMP scans `.omp`, `.claude` and `.agents` roots one level deep. Skills only the other engine can load are never shown. When the engine is running, plugin-shipped skills from its command catalog are merged in (`rpc:`-prefixed pseudo-paths render from the description).
-- `~/.pi/.env` (`pi-dotenv.ts`) adds its variables to every Pi or OMP process, the council's Pi run, commit message suggestions, package CLI runs, and the terminal, and Diagnostics uses it for the provider key check. A variable already in the app's environment wins.
+- `~/.pi/.env` (`pi-dotenv.ts`) adds its variables to every Pi or OMP process, the council's Pi run, commit message suggestions, and package CLI runs, and Diagnostics uses it for the provider key check. A variable already in the app's environment wins.
 - OMP profiles: OMP runs under the profile its arguments name (`--profile <name>` or `--profile=<name>`, the last one before `--`), else the one its environment names (`OMP_PROFILE`, else the legacy `PI_PROFILE`, also read from `~/.pi/.env`; empty or `default` is the default profile), and a named profile moves OMP's whole tree to `~/.omp/profiles/<name>`. Agent processes inherit the app's environment and get the "default args" setting, so every OMP file the app reads follows the same profile: the session store, `models.yml`, `mcp.json`, global skills and the plugin store (`omp-paths.ts`; name rule in `shared/omp-profile.ts`, mirroring OMP's). A `--profile` in the default args is also set as `OMP_PROFILE` for every OMP child that does not get those arguments (`buildPiRunEnv`: CLI commands, commit messages, council runs). A name OMP would refuse falls back to the default profile's files and is logged at startup and on save. `OMP_CODING_AGENT_DIR` still relocates only the default profile's session store.
 
 ### Workspace management
@@ -425,9 +426,9 @@ resources/
 - Multiple workspaces (project directories). No workspace is created automatically: a fresh install opens to Home, and opening a folder or resuming a session creates and activates one
 - Each workspace owns a file service; every live session in that project owns an independent Pi process bound to the workspace cwd and its own `--session` file
 - Session navigation is immediate; Pi startup and history loading continue in the background
-- Workspace switcher in the sidebar
-- Project tabs keep creation order until the user drags one to a new place; the custom order is saved (`utils/tab-navigation.ts`), and the project-tab shortcuts follow it
-- Closing a project tab asks: **Remove** (drop the project from the sidebar and stop its Pi processes; a worktree tab also removes its clean worktree) or **Keep in sidebar** (close only the tab; the project stays in the sidebar, dimmed, and its Pi processes keep running). The project on screen always has a tab: closing the active one first switches to the neighbouring tab, the last visible tab has no close button, and activating a project from anywhere (sidebar, palette, session, notification) shows its tab again. Closed tabs are saved and stay closed after a restart (`closeProjectTab` in `store.ts`)
+- Project switcher in the top bar (`project-switcher.tsx`); the sidebar no longer lists projects
+- Projects keep creation order until the user drags one to a new place in the switcher; the custom order is saved (`utils/tab-navigation.ts`), and the project shortcuts follow it
+- Closing a project asks: **Remove** (drop the project and stop its Pi processes; a worktree project also removes its clean worktree) or **Keep in sidebar** (close only the project; it stays in the switcher, dimmed, and its Pi processes keep running). The project on screen always stays open: closing the active one first switches to the neighbouring project, the last open project has no close button, and activating a project from anywhere (switcher, palette, session, notification) opens it again. Closed projects are saved and stay closed after a restart (`closeProjectTab` in `store.ts`)
 - Switching to a session from a different project creates that project's workspace if needed
 - **Drag and drop a folder** onto the window to open it as a project (create the workspace if needed, switch, show Chat); this is the same path as File > Open Project
 - Mission Control summarizes all live session runtimes and workflow runs across projects; New Task sends a prompt to a dedicated background runtime
@@ -437,13 +438,13 @@ resources/
 - Sessions are organized by working directory (Pi native) and decoded correctly on every platform, including Windows drive-letter paths
 - One independent Pi runtime per live session, including several sessions that share one project directory
 - Switching sessions never sends a destructive `switch_session` to the previous process; the previous turn continues in the background
-- Session tabs and sidebar rows show working, approval, completed, and failed indicators
+- Session tabs (top bar) and sidebar rows show working, approval, completed, and failed indicators
 - Sessions grouped by project in the session panel
 - **Session tags**: type `#tag-name` in chat to tag the current session. Tags are saved to `<GUI data dir>/session-tags.json`, shown in the session list, and filterable
 - Session names come from each session's `session_info` record (Pi) or first-line `title` slot (OMP). The fallback title is a distinguishable local timestamp, not a shared id prefix
 - Inline rename of the active session from its sidebar row or its session tab (double-click, or right-click > Rename…) through the `set_session_name` RPC. The store applies a confirmed name itself, since OMP sends no `session_info_changed` (Pi does, and auto-title extensions use it). Main keeps the name on the runtime snapshot (`SessionRuntimeInfo.sessionName`), so the tab of a session not yet in the session list (no messages) keeps showing it after a switch
 - Delete asks in an in-app themed dialog, not the native OS dialog
-- Branch/fork tree, clone, and cross-session lineage in the Timeline; one-click context compaction (status bar and status popover)
+- Branch/fork tree, clone, and cross-session lineage in the Timeline; one-click context compaction (top bar and status popover)
 - An answer the user stopped keeps a "Stopped" mark (`shared/stopped-answer.ts`)
 - **Pinned and unread**: right-click > Pin keeps a session at the top of its folder group in the sidebar and the Sessions view, first pinned on top; archive unpins, delete drops the pin. A session gets a dot when a turn in it ends (completed, failed or stopped) while it is not on screen, which means shown in the main view of the focused main window. The renderer reports the shown session (`session:set-visible`), main knows focus and keeps the state (`session-unread.ts`); viewing the session clears the dot. In-app only, no OS badge
 - **Import chats** (Settings): Claude Code and Codex chats become real, resumable Pi or OMP sessions in the chat's own project folder. Imports read the source files only, write session v3 files to the chosen engine's store, drop thinking, and mark imported answers with the import provider so the engine treats them as another model's history
@@ -467,7 +468,7 @@ resources/
 - Model picker on the composer, with tokenized search ("sonnet 4" matches `claude-sonnet-4`), arrow-key navigation, and recently used models first (`utils/model-recency.ts`)
 - `Mod+Shift+M` (configurable) opens the picker; `Ctrl+P` in the composer cycles models
 - Thinking level selector: the efforts the model advertises, or off/minimal/low/medium/high/xhigh/max when it advertises none (`utils/thinking-levels.ts`)
-- Context usage and cost in the status bar
+- Context usage and cost in the top bar
 
 ### Command palette / quick switcher
 
@@ -484,15 +485,15 @@ resources/
 - Default bindings: diff `Mod+G`, terminal `Ctrl+Backquote`, settings `Mod+Comma`, command palette `Mod+K`, model selector `Mod+Shift+M`, note picker `Ctrl+Shift+P`, Review / Commit and push `Mod+Shift+H`, sidebar `Mod+B`, file tree `Mod+Shift+E`, Review panel `Mod+Shift+U`, new session `Mod+N`, previous/next project `Mod+Shift+BracketLeft`/`Mod+Shift+BracketRight`, previous/next open session `Mod+BracketLeft`/`Mod+BracketRight`, push to talk `Mod+Shift+T`; the system-wide dictation key is off by default
 - Voice keys: hold push to talk to record into the composer and let go to stop (silence does not end it while held; losing window focus does). The system-wide dictation key works while other apps are in front: the main process binds it with Electron `globalShortcut` (`global-dictation-shortcut.ts`), which reports presses only, so each press starts or stops dictation like a mic click. It is bound at startup and on Save; a key another app holds is logged to the app log. On Linux Wayland the desktop's global-shortcuts portal must accept the bind
 - Native menu and editing shortcuts are reserved and cannot be assigned (`RESERVED_SHORTCUTS`), for example `Mod+Shift+N` (New Workspace), `Mod+O` (Open Project), `Mod+F`, and `Ctrl+P`. A duplicate or reserved binding blocks dispatch until it is fixed
-- Inside the code editor and the terminal, their own keys come first: a key the editor's keymap handles (indent, find next, fold) and a plain Ctrl key the terminal sends to the shell (Ctrl+K, Ctrl+B, Ctrl+[) run no app shortcut. Other chords still do, and the terminal toggle always works (`utils/app-shortcuts.ts`)
+- Inside the code editor its own keys come first: a key the editor's keymap handles (indent, find next, fold) runs no app shortcut, other chords still do (`utils/app-shortcuts.ts`). Keys typed in the terminal never reach the window, since the client has the focus; main hands the terminal shortcut back, so it still closes the panel from inside (`tern-guest-session.ts`)
 - Fixed keys outside the configurable set: `Enter` sends, `Shift+Enter` adds a line, `Esc` stops the running turn, `Up`/`Down` recall prompts, `Ctrl/Cmd+F` finds in the conversation, `Ctrl/Cmd+Shift+F` searches workspace files
 
-### Chat tool rail and side panels
+### Chat tool toggles and side panels
 
-- The right-edge tool rail (`chat-tool-rail.tsx`) toggles the Review panel, file tree, diff viewer, Subagents panel, Browser view, and terminal. It has no workflow button
+- The top bar's tool toggles (`top-bar.tsx`) open the Review panel, file tree, diff viewer, Subagents panel, Browser view, and terminal. One side panel shows one tool at a time, with its tabs across the top (`chat-dock-tabs.tsx`); a file preview shows whenever the open tool leaves room for it
 - The Review panel (`review-rail.tsx`) shows the permission mode, pending approvals, changed files, and session status. It is hidden by default
 - Click a workspace file link (chat or file tree) to open it in a side pane: code (CodeMirror), image, PDF, or HTML. HTML runs in a sandboxed `<webview>` (no Node access, isolated partition, `file://` source only). HTML preview runs scripts and network only when the workspace is trusted; an untrusted workspace gets a static preview with a "Trust workspace" banner. A PDF preview gets plugins and scripts only when its URL loads a .pdf file, and for an untrusted workspace its partition loads only PDF files and the built-in viewer's own files (`preview-guest.ts`)
-- The Browser view (rail button) shows any http or https page, one per workspace, and remembers the last page per workspace. Pick highlights an element and adds a text block (page, selector, text, HTML) and a screenshot to the composer; nothing is sent until the user presses Send. A pop-up loads in the pane only right after a click; downloads are refused. Fixed keys while the page has focus: Mod+R, Mod+L, Mod+= / Mod+- / Mod+0, Esc ends picking
+- The Browser view (its toggle) shows any http or https page, one per workspace, and remembers the last page per workspace. Pick highlights an element and adds a text block (page, selector, text, HTML) and a screenshot to the composer; nothing is sent until the user presses Send. A pop-up loads in the pane only right after a click; downloads are refused. Fixed keys while the page has focus: Mod+R, Mod+L, Mod+= / Mod+- / Mod+0, Esc ends picking
 
 ### Split panes
 
@@ -506,7 +507,7 @@ resources/
 ### Workflow runs
 
 - `workflow-monitor.ts` reads runs of the pi-dynamic-workflows extension from `~/.pi/workflows`
-- Workflow runs open from the sidebar (Workflows for the project, All Workflows for every project), the status bar, and the session context menu (Workflow Runs). Project and session scope open a floating panel; All Workflows fills the main pane
+- Workflow runs open from the sidebar (Workflows for the project, All Workflows for every project), the top bar, and the session context menu (Workflow Runs). Project and session scope open a floating panel; All Workflows fills the main pane
 - Abort and Resume follow the extension's own state matrix (`shared/workflow-control.ts`)
 
 ### Issue-to-PR conveyor
@@ -538,8 +539,15 @@ resources/
 - File tree with git status badges (M/A/D/R/U). A folder is listed when it is opened (`files.listDir`), never the whole tree up front; refreshes re-list only the root and open folders, one load at a time
 - The disk watcher runs only while a files or diff panel is on screen. Windows and macOS use one native recursive `fs.watch` (no scan, no handle per entry); Linux uses one `fs.watch` per folder, none per file, down to 5 folder levels
 - File search by name and content
-- Git branch indicator and branch menu in the status bar
+- Git branch indicator and branch menu in the top bar
 - Git diff viewer (working and staged)
+
+### Omarchy theme
+
+- `main/omarchy-theme.ts` turns the active Omarchy palette into the user theme `omarchy-system`. `colors.toml` in `~/.local/state/omarchy/current/theme` is the theme's own definition and wins; the rendered `omp.json` / `pi.json` only fill in what it omits, and only with base colours (never with the mixes such a file derives for itself). It runs at startup, and `startOmarchyThemeWatcher` re-syncs on a theme switch while the app is open
+- A palette is a set of hues, not of legible pairs, so the builder derives surfaces and text from the theme's background and foreground and lifts every colour to a WCAG 2.x floor (`shared/theme/color.ts`): 4.5:1 for body text, 3.5:1 for dim text and code comments, 3:1 for controls and the accent fill. Text is measured against the card, the lightest surface it sits on. A warning the eye cannot tell from the accent is replaced by the first distinct warm hue
+- `on-accent` and `on-error` are computed, not mixed: the engine uses the theme's own background when it reads on the fill, else black or white. Renderer code draws on an accent or error fill with `text-on-accent` / `text-on-error`, never a fixed white
+- The logo is inline SVG (`castiron-logo.tsx`) painted with the surface, accent and text tokens, so it follows the theme on dark and light backgrounds alike
 
 ### Code editor
 
@@ -553,17 +561,21 @@ resources/
 
 ### Terminal
 
-- Real PTY through `node-pty` in the main process, `@xterm/xterm` in the renderer
-- Full ANSI/VT100 support, including 256-color and true-color
-- Runs the user's shell directly, independent of the Pi process
-- One PTY per workspace (`workspace-terminals.ts`); hiding the panel keeps the shell running
+- Tern (https://stencil.so/tern) is the terminal. The panel embeds Tern's web client in a `<webview>` (`terminal.tsx`); main starts `tern web serve` on a loopback port when the panel first opens and stops it on quit (`tern-service.ts`). Tern's daemon keeps the panes, so they outlive the window, and the same sessions show in a Tern window
+- The client draws on WebGPU, which Chromium keeps off on Linux unless the app starts with `--enable-unsafe-webgpu --enable-features=Vulkan`; `voice-gpu-switches.ts` applies them on every Linux run, so voice dictation never needs a restart for them
+- Each workspace has one Tern session, named after the workspace, with a shell in its folder; showing a workspace focuses its pane in the embedded client (`tern focus`), so it follows the active workspace. A session is found by its name and its pane by where it runs, never by a remembered id: Tern's ids repeat after its daemon restarts
+- Tern's commands need its session daemon, which only a Tern window or a client starts; the service runs `tern daemon --login` once (it starts the daemon in the background unless it runs) before its first command
 - The panel resizes by dragging its top edge (`shared/terminal-height.ts` sets the bounds) and can be maximized
-- PTY managed by `terminal-service.ts`; IPC channels relay input/output/resize
-- "Open in editor" with a terminal editor (nvim, vim, hx) starts it directly in the workspace's second PTY slot (`shared/terminal-slot.ts`), shown in an Editor tab; nothing is typed into the shell, and the tab closes when the editor exits
+- `@terminal` and the panel's "Send to chat" attach the recent output of the pane on screen, or of the workspace's pane while the panel is hidden (`tern capture --scrollback --surfaces`)
+- "Open in editor" with a terminal editor (nvim, vim, hx) opens a Tern tab in the workspace's session that runs it in the workspace folder; the tab closes when the editor exits. Without Tern the action is refused and offers the system app
+- The CastIron CLI in a Tern pane draws its own interface natively over the Tern Surface Protocol; the fork keeps `@oh-my-pi/pi-tui`'s native backend and never sets `PI_TUI_NATIVE=0`
+- The client guest is confined by `tern-guest.ts`: top-level loads of the client address only, the clipboard and no other permission, no downloads, a clicked link opens in the system browser, and the terminal shortcut reaches the app instead of the pane
+- An SSH workspace has no terminal: the host's client is served on the host's own loopback address, which the window cannot reach
+- The panel's client follows the active Omarchy theme. `tern web serve` is started with `--assets ~/.local/share/castiron/tern-web` when that directory holds the web client of castiron's Tern fork (`github.com/algochad/tern`: Stencil's Tern 1.0.8 with one theme-sync patch — the web client fetches `themes.json` beside its page every 1.5 s and applies the bundle's omp theme, omp's choice and the appearance it names). The castiron Omarchy hook writes that bundle and pins the native Tern app's `settings.json` (`theme`, `theme_dark: omarchy-system`). Without the assets directory Tern serves its stock client, which wears its own built-in themes only
 
 ### Home / activity dashboard
 
-- **Open to Home Screen on Launch** (Settings > Behavior, on by default): when on, the app starts on the full Home launcher (stats, changed files, recent workspaces/sessions, Open Folder / New Session / New Task). When off, it starts in Chat; an empty session shows a **center prompt** with a **project picker** under the composer (sidebar and status bar stay)
+- **Open to Home Screen on Launch** (Settings > Behavior, on by default): when on, the app starts on the Home launcher (stats, changed files, recent workspaces/sessions, Open Folder / New Session / New Task). When off, it starts in Chat; an empty session shows a **center prompt** with a **project picker** under the composer. The sidebar and the top bar stay around both
 - Suggested prompt chips on an empty chat **fill the composer** (ready for Enter); they do not send a turn
 - Recent sidebar groups sessions by project folder (platform-aware path equality)
 - A compact live **subagent strip** sits on the composer while subagents run
@@ -594,7 +606,7 @@ Click the status icon in the sidebar header to see:
 
 - Agent Configuration: engine (auto-detect / Pi / OMP) and executable path; Smol, Slow and Advisor models (and thinking level) for every new OMP session (`ompModelRoles`), saved at once. Next to an unset role it shows what OMP's own `config.yml` assigns; the desktop never writes that file. A project's choice in the Subagents panel wins; both reach OMP as one `--config` overlay under `<GUI data dir>/agent-roles/launch/`
 - Theme: Dark, Light, System, Nord, Gruvbox, Breeze Dark, Breeze Light, Breeze Claudius (Breeze Dark base with a deep chat surface, contributed by @sumit-m). It applies immediately. **The default is `system`**, which maps light mode to `light` and dark mode to `dark`; Breeze Claudius is opt-in only
-- UI font (a font list; empty uses the bundled defaults) and independent UI / Terminal / Code Editor font size sliders
+- UI font (a font list; empty uses the bundled defaults) and independent UI / Code Editor font size sliders
 - Chat width: Normal (readable middle column) or Full width (messages and composer fill the chat area)
 - Show thinking blocks, auto-scroll
 - Run on startup, Minimize to tray on close (Windows/Linux), Resume last session, desktop notifications
@@ -619,7 +631,6 @@ Right-click for:
 - File names in chat text: Open in Editor, Open with System App, Show in Folder, Copy Path (relative to the project root, shown only for a file inside the project), Copy Absolute Path. An absolute path outside the project gets Copy Absolute Path only and does not open in the preview
 - Session rows: Open Session, Workflow Runs, Pin/Unpin, Archive/Unarchive, Rename…, Delete…
 - Session tabs: Rename… (active tab only), Close session tab
-- Terminal: Copy, Paste, Select All, Clear
 
 ## IPC architecture
 
@@ -632,7 +643,7 @@ Renderer → preload (contextBridge) → IPC → main handlers → Pi RPC / File
 - `IPC_CHANNELS` in `src/shared/ipc-contracts.ts` lists every channel; all handlers validate their payloads
 - Pi events go from main to the renderer through `webContents.send`
 - Extension UI protocol supported (select, confirm, input, editor dialogs)
-- Extension statuses (`setStatus`) are kept per session runtime in main (`WorkspaceManager`, `shared/extension-status.ts`) and ride the runtime snapshot as `extensionStatuses`, so a session shows its own, including those set while it ran in the background. A stop, failure or fresh start of the process drops them. The status bar shows the active session's, ordered by key like Pi's footer, as plain text; pi-subagents' keys go to the composer's subagent strip instead (`utils/extension-status-line.ts`)
+- Extension statuses (`setStatus`) are kept per session runtime in main (`WorkspaceManager`, `shared/extension-status.ts`) and ride the runtime snapshot as `extensionStatuses`, so a session shows its own, including those set while it ran in the background. A stop, failure or fresh start of the process drops them. The sidebar footer shows the active session's, ordered by key like Pi's footer, as plain text; pi-subagents' keys go to the composer's subagent strip instead (`utils/extension-status-line.ts`)
 
 ## Data storage
 
@@ -672,7 +683,7 @@ Instances on different data dirs can read one session store, and two agents on o
 | `~/.pi/agent/settings.json` | Pi global settings (installed `packages[]`) |
 | `.pi/settings.json` | Pi project settings |
 | `~/.pi/agent/models.json` | Pi custom models/providers |
-| `~/.pi/.env` | Environment variables for agent processes and the terminal |
+| `~/.pi/.env` | Environment variables for agent processes |
 | `~/.omp/agent/models.yml` | OMP custom models/providers (OMP has no settings.json; its settings live in `config.yml`, which the GUI does not read) |
 | `~/.omp/plugins/` | OMP plugin store (listed through `omp plugin list --json`) |
 | `~/.omp/agent/mcp.json` | OMP MCP servers (read for the status popover) |

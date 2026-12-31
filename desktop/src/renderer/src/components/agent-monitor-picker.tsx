@@ -93,7 +93,7 @@ export function AgentMonitorPicker({ label, current, disabled, onCancel, onSelec
         <button
           type="submit"
           disabled={disabled || !model}
-          className="min-h-6 rounded bg-accent px-2 text-white enabled:hover:bg-accent-hover disabled:opacity-50"
+          className="min-h-6 rounded bg-accent px-2 text-on-accent enabled:hover:bg-accent-hover disabled:opacity-50"
         >
           {t('models.selector.selectModel')}
         </button>

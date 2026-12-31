@@ -1,7 +1,6 @@
 import { useTranslation, Trans } from 'react-i18next'
 import { Sidebar } from './components/sidebar'
 import { ChatPanel } from './components/chat-panel'
-import { StatusBar } from './components/status-bar'
 import { SettingsPanel } from './components/settings-panel'
 import { SessionPanel } from './components/session-panel'
 import { Timeline } from './components/timeline'
@@ -16,8 +15,9 @@ import { TaskLauncher } from './components/task-launcher'
 import { NotePicker } from './components/note-picker'
 import { CommandPalette } from './components/command-palette'
 import { ExtensionUiDialog, AppConfirmDialog } from './components/extension-ui-dialog'
-import { ChatToolRail } from './components/chat-tool-rail'
-import { WorkspaceTabs } from './components/workspace-tabs'
+import { TopBar } from './components/top-bar'
+import { FocusModeControls } from './components/focus-mode-controls'
+import { OpenProjectButton } from './components/open-project-button'
 import { MainColumnHeader, MIN_COLUMN_WIDTH, SplitPanes } from './components/split-panes'
 import { splitDropTargets } from './components/split-drag'
 import { RepoBar } from './components/repo-bar'
@@ -33,7 +33,7 @@ import { handleAppShortcut, handleAppShortcutAfterTarget, handleAppShortcutRelea
 import { emitVoiceShortcut } from './voice/voice-shortcut'
 import { setRendererErrorContextSource } from './utils/renderer-error-report'
 import { useEffect } from 'react'
-import { ArrowUpCircle, FolderOpen, PanelLeft, X } from 'lucide-react'
+import { ArrowUpCircle, FolderOpen, X } from 'lucide-react'
 
 export function App(): React.JSX.Element {
   const { t } = useTranslation()
@@ -47,7 +47,6 @@ export function App(): React.JSX.Element {
   const mainSplitWeight = useAppStore((state) => state.mainSplitWeight)
   const sidebarOpen = useAppStore((state) => state.sidebarOpen)
   const focusMode = useAppStore((state) => state.focusMode)
-  const toggleSidebar = useAppStore((state) => state.toggleSidebar)
   const updateInfo = useAppStore((state) => state.updateInfo)
   const updateDismissed = useAppStore((state) => state.updateDismissed)
   const dismissUpdate = useAppStore((state) => state.dismissUpdate)
@@ -90,11 +89,9 @@ export function App(): React.JSX.Element {
     }
   }, [])
 
-  // Home is a full-screen splash (no sidebar/status). Chat keeps chrome; the
-  // empty-chat center prompt is the "minimal" launch surface when not opening Home.
-  const isHome = currentView === 'home'
-  const showChrome = !isHome
-  const showNavigation = showChrome && !focusMode
+  // Focus mode is the only thing that hides the chrome: the sidebar and the top
+  // bar stay around the launcher, the chat and every tool view alike.
+  const showChrome = !focusMode
   const showUpdateBanner = !!updateInfo?.updateAvailable && !updateDismissed
   const globalWorkflowOpen =
     showChrome && workflowPanelOpen && !workflowPanelFilter && workflowPanelWorkspaceId === null
@@ -121,7 +118,7 @@ export function App(): React.JSX.Element {
         </div>
       )}
       {showUpdateBanner && updateInfo && (
-        <div className="flex shrink-0 items-center justify-center gap-3 bg-accent px-4 py-1.5 text-xs text-white">
+        <div className="flex shrink-0 items-center justify-center gap-3 bg-accent px-4 py-1.5 text-xs text-on-accent">
           <ArrowUpCircle size={14} className="shrink-0" />
           <span>
             <Trans
@@ -132,13 +129,13 @@ export function App(): React.JSX.Element {
           </span>
           <button
             onClick={() => window.piDesktop.system.openExternal(updateInfo.url)}
-            className="rounded bg-white/20 px-2 py-0.5 font-medium hover:bg-white/30 transition-colors"
+            className="rounded bg-on-accent/20 px-2 py-0.5 font-medium hover:bg-on-accent/30 transition-colors"
           >
             {t('app.updateBanner.downloadButton')}
           </button>
           <button
             onClick={dismissUpdate}
-            className="rounded p-0.5 text-white/80 hover:bg-white/20 hover:text-white transition-colors"
+            className="rounded p-0.5 text-on-accent/80 hover:bg-on-accent/20 hover:text-on-accent transition-colors"
             aria-label={t('app.updateBanner.dismissAriaLabel')}
             title={t('common.dismiss')}
           >
@@ -146,22 +143,19 @@ export function App(): React.JSX.Element {
           </button>
         </div>
       )}
-      {isHome && !sidebarOpen && (
-        <button
-          type="button"
-          onClick={toggleSidebar}
-          className="absolute left-3 top-3 z-30 animate-fade-in rounded-md border border-border-strong bg-surface/95 p-1.5 text-muted shadow-sm backdrop-blur-sm transition-colors hover:bg-surface-hover hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
-          title={t('common.showSidebar')}
-          aria-label={t('common.showSidebar')}
-        >
-          <PanelLeft size={16} />
-        </button>
+      {focusMode && (
+        <div className="absolute start-3 top-3 z-30 flex animate-fade-in items-center gap-1">
+          <div className="flex items-center rounded-md border border-border-strong bg-surface/95 p-0.5 shadow-sm backdrop-blur-sm">
+            <OpenProjectButton compact />
+          </div>
+          <FocusModeControls />
+        </div>
       )}
       <div className="flex flex-1 overflow-hidden">
-        {sidebarOpen && showNavigation && <Sidebar />}
+        {sidebarOpen && showChrome && <Sidebar />}
 
         <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
-          {showChrome && <WorkspaceTabs />}
+          {showChrome && <TopBar />}
           {showChrome && <RepoBar />}
           {showChrome && <GitMissingBanner placement="workspace" />}
           <div className="flex min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-hidden">
@@ -192,13 +186,10 @@ export function App(): React.JSX.Element {
               {globalWorkflowOpen && <WorkflowNavigator embedded />}
             </main>
             <SplitPanes hidden={currentView !== 'chat' || globalWorkflowOpen} />
-            {/* The rail stays at the window's right edge, after any split panes. */}
-            {showNavigation && currentView === 'chat' && !globalWorkflowOpen && <ChatToolRail />}
           </div>
         </div>
       </div>
 
-      {showChrome && <StatusBar />}
       {showChrome && !globalWorkflowOpen && <WorkflowNavigator />}
       <ExtensionUiDialog />
       <LinkedTaskDialog />

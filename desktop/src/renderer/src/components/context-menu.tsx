@@ -11,7 +11,6 @@ import {
   ArchiveRestore,
   Trash2,
   MessageSquare,
-  Send,
   StickyNote,
   Pencil,
   Pin,
@@ -21,7 +20,6 @@ import {
   Workflow as WorkflowIcon,
   Columns2,
 } from 'lucide-react'
-import type { Terminal as XTerm } from '@xterm/xterm'
 import { SPLIT_PANE_SLOTS } from '../../../shared/split-pane'
 import { pathsEqual } from '../../../shared/path-compare'
 import type { SessionListItem } from '../../../shared/ipc-contracts'
@@ -33,7 +31,6 @@ import { runOpenPath } from '../utils/open-path-action'
 import { copyText } from '../utils/copy-text'
 import { claimEscape, useEscapeSurface } from '../utils/escape-key'
 import { isolateText } from '../utils/text-direction'
-import { extractTerminalContext } from '../utils/terminal-context'
 
 /**
  * Events that close the menu because the user scrolls. A plain `scroll` event
@@ -566,87 +563,6 @@ export function buildSessionContextMenu(
       if (ok) actions.onDelete(session)
     },
   })
-
-  return items
-}
-
-/**
- * Right-click menu for the terminal panel. xterm keeps its own selection and
- * reads input from a hidden textarea, so the default menu (DOM selection,
- * textarea value edits) cannot copy from or paste into it.
- */
-export function buildTerminalContextMenu(
-  terminal: XTerm,
-  showShortcuts: boolean,
-  onSendToChat?: (text: string) => void,
-): ContextMenuItem[] {
-  const selectedText = terminal.getSelection()
-  const hasSelection = selectedText.length > 0
-  const items: ContextMenuItem[] = [
-    {
-      id: 'terminal-copy',
-      label: t('common.copy'),
-      icon: <Copy size={14} />,
-      shortcut: showShortcuts ? t('contextMenu.shortcuts.copy') : undefined,
-      disabled: !hasSelection,
-      action: () => { if (hasSelection) void copyText(selectedText) },
-    },
-    {
-      id: 'terminal-paste',
-      label: t('common.paste'),
-      icon: <ClipboardPaste size={14} />,
-      shortcut: showShortcuts ? t('contextMenu.shortcuts.paste') : undefined,
-      action: async () => {
-        try {
-          terminal.paste(await navigator.clipboard.readText())
-        } catch {
-          // Clipboard API may be blocked
-        }
-      },
-    },
-  ]
-
-  if (onSendToChat) {
-    const contextText = extractTerminalContext(terminal)
-    items.push(
-      {
-        id: 'divider-terminal-chat',
-        label: '',
-        divider: true,
-        action: () => {},
-      },
-      {
-        id: 'terminal-send-to-chat',
-        label: hasSelection ? t('terminal.sendSelectionToChat') : t('terminal.sendOutputToChat'),
-        icon: <Send size={14} />,
-        disabled: contextText.length === 0,
-        action: () => {
-          if (contextText.length > 0) onSendToChat(contextText)
-        },
-      },
-    )
-  }
-
-  items.push(
-    {
-      id: 'divider-terminal-1',
-      label: '',
-      divider: true,
-      action: () => {},
-    },
-    {
-      id: 'terminal-select-all',
-      label: t('common.selectAll'),
-      icon: <TextSelect size={14} />,
-      action: () => terminal.selectAll(),
-    },
-    {
-      id: 'terminal-clear',
-      label: t('terminal.clearAriaLabel'),
-      icon: <Trash2 size={14} />,
-      action: () => terminal.clear(),
-    },
-  )
 
   return items
 }

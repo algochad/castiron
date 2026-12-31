@@ -172,27 +172,15 @@ test('the client sends a heartbeat each interval until it closes', { skip: posix
 
 const host = process.env.PI_DESKTOP_TEST_SSH_HOST
 const folder = process.env.PI_DESKTOP_TEST_SSH_FOLDER
-// Explicit opt-in only: starts a real PTY and agent, never sends a model prompt.
-test('SSH helper opens a server workspace, runs a PTY and starts the remote agent', { skip: !host || !folder, timeout: 60000 }, async () => {
+// Explicit opt-in only: starts a real agent, never sends a model prompt.
+test('SSH helper opens a server workspace and starts the remote agent', { skip: !host || !folder, timeout: 60000 }, async () => {
   const target = { host: host!, folder: folder! }
-  const terminal = Promise.withResolvers<void>()
-  let output = ''
-  const client = new SshClient(target, (channel, data) => {
-    if (channel !== C.EVENT_TERMINAL_DATA) return
-    if (!data || typeof data !== 'object' || !('data' in data) || typeof data.data !== 'string') return
-    output += data.data
-    if (output.includes(`REMOTE:${folder}:Linux`)) terminal.resolve()
-  }, () => terminal.resolve())
+  const client = new SshClient(target, () => {}, () => {})
   try {
     await client.start(target.folder)
     const workspace = await client.call(C.WORKSPACE_GET_ACTIVE, []) as Workspace
     assert.equal(workspace.path, folder)
     assert.ok(Array.isArray(await client.call(C.FILE_LIST_DIR, [''])))
-    await client.call(C.TERMINAL_START, [workspace.id, undefined])
-    await client.call(C.TERMINAL_INPUT, [workspace.id, 'printf "REMOTE:%s:%s\\n" "$PWD" "$(uname -s)"\r'])
-    await terminal.promise
-    assert.ok(output.includes(`REMOTE:${folder}:Linux`))
-    await client.call(C.TERMINAL_STOP, [workspace.id])
     const status = await client.call(C.WORKSPACE_START_PI, [workspace.id, undefined]) as { status: string; pid: number }
     assert.equal(status.status, 'running')
     assert.ok(status.pid > 0)

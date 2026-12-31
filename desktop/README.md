@@ -16,17 +16,17 @@ CastIron Desktop is in alpha, so expect rough edges.
 - Filter models by provider or pinned favorites. Star a model to pin it at the top, or collapse providers you rarely use. Search still finds models in collapsed groups. Pins and collapsed groups are saved on this device
 - While a turn runs, new messages wait in a queue and send when it ends. The composer shows how long the turn has run, and offers Stop when the model has sent nothing for 30 seconds. After a reply, the agent can suggest up to three next steps; click one to put it in the message box
 - Find in the conversation (`Ctrl/Cmd+F`) and a quick switcher (`Ctrl/Cmd+K`) for commands, skills, prompt templates, workspaces, sessions, and files
-- Multiple workspaces with project tabs you can drag to reorder. Each live session runs its own agent process, so a turn keeps running after you switch away. Mission Control and sidebar activity dots show background work, and desktop notifications tell you when a session finishes, fails, or waits for approval
+- Multiple workspaces behind one project switcher in the top bar; drag a project in that list to reorder. Each live session runs its own agent process, so a turn keeps running after you switch away. Mission Control and sidebar activity dots show background work, and desktop notifications tell you when a session finishes, fails, or waits for approval
 - Split panes show sessions side by side; drag a session tab onto a chat to open it beside, drag a pane by its title to reorder, and drag the bar between them to resize. Pin a session to keep it at the top, and a dot marks sessions with new activity
-- [Remote Linux projects over SSH](#remote-linux-projects-over-ssh): the agent, terminal, and Git run on the server, and the window runs on your PC
+- [Remote Linux projects over SSH](#remote-linux-projects-over-ssh): the agent and Git run on the server, and the window runs on your PC
 - [Quick Chat](#quick-chat): an optional system-wide shortcut opens a compact chat window for a new task or an existing session, without leaving your current app
 - New Task starts a fresh session in a project and sends the task right away, optionally in an isolated Git worktree
 - [Linked tasks](#linked-tasks): one task across several Git repositories, shipped as linked pull requests
-- Right-edge tool rail that opens the Review panel, file tree, diff viewer, and terminal
+- Top-bar tool toggles that open the Review panel, file tree, diff viewer, Subagents panel, browser, and terminal; the open tool fills a tabbed panel beside the chat
 - Subagents panel with a live, read-only transcript for each subagent the chat starts (OMP, or Pi with pi-subagents)
-- Diff viewer with a filter for the files the session touched, per-file discard, and a Git bar with Commit, Commit + Push, Push, and PR (it becomes Open PR #N when the branch has an open pull request). In the Commit dialog, **Suggest message** asks the session's model for a commit message, and new files are committed only if you check them. The status bar has a branch menu to switch branches or create a new one
+- Diff viewer with a filter for the files the session touched, per-file discard, and a Git bar with Commit, Commit + Push, Push, and PR (it becomes Open PR #N when the branch has an open pull request). In the Commit dialog, **Suggest message** asks the session's model for a commit message, and new files are committed only if you check them. The top bar has a branch menu to switch branches or create a new one
 - Code, image, PDF, and HTML previews, a CodeMirror 6 editor with Git change markers, and workspace file search
-- Resizable terminal, one per workspace, and **Open in Editor** to open a file in your own editor
+- Resizable terminal panel running [Tern](https://stencil.so/tern): its web client in the panel, its daemon keeping the panes, one Tern session per workspace, and **Open in Editor** to open a file in your own editor. Install Tern with `curl -fsSL https://stencil.so/tern.sh | sh`; without it the panel shows that command. On Omarchy the panel wears the active Omarchy theme (castiron's Tern build, `github.com/algochad/tern`, reads the theme bundle the castiron theme hook writes), and so does the native Tern app
 - Browser pane for web pages and local dev servers. **Pick an element** adds that part of the page to your message
 - **Settings > Import chats** copies Claude Code and Codex chats into Pi or OMP sessions. The original files are only read
 - **Keep This Computer Awake** in Settings: off, always, or while agents work
@@ -35,8 +35,9 @@ CastIron Desktop is in alpha, so expect rough edges.
 - Skills browser with search and your own skill groups, session fork/branch tree, session tags, inline session rename, and one-click context compaction
 - Sessions search matches inside conversations; a click opens the chat at the first hit
 - Home dashboard with usage stats: messages, tokens, active-day streaks, peak hour, and a per-model breakdown
+- On Omarchy, follows the active desktop theme: the palette becomes the `Omarchy System` theme with contrast-checked text colours, buttons keep the theme's own ink, and the logo repaints with the theme
 - Diagnostics view: Pi/OMP install and PATH resolution, provider configuration, permissions, and recent errors
-- Extension statuses (`ctx.ui.setStatus`), such as a usage meter, show in the status bar for the session on screen, ordered by key like Pi's footer
+- Extension statuses (`ctx.ui.setStatus`), such as a usage meter, show at the bottom of the sidebar for the session on screen, ordered by key like Pi's footer
 - Package browser for pi.dev/packages, with local search and update checks for installed packages
 - Custom models and providers editor, which edits your engine's models file (`~/.pi/agent/models.json` for Pi, `~/.omp/agent/models.yml` for OMP)
 - [Keyboard shortcuts](#keyboard-shortcuts) you can change in Settings, [themes](#custom-themes) (7 built-ins, System, and your own), and a UI font setting
@@ -47,7 +48,7 @@ CastIron Desktop is in alpha, so expect rough edges.
 
 ## Review panel
 
-The Review panel shows the permission mode, pending approvals, changed files, and session status while you chat with Pi. It is hidden by default. Open it from the right-edge tool rail or with `Ctrl/Cmd+Shift+U`.
+The Review panel shows the permission mode, pending approvals, changed files, and session status while you chat with Pi. It is hidden by default. Open it from the top bar's tool toggles or with `Ctrl/Cmd+Shift+U`.
 
 ### Turn checkpoints
 
@@ -76,7 +77,7 @@ Under OMP, the status popover also lists your usage limits per provider and acco
 
 OMP named profiles work too. The app uses the profile OMP runs under: `--profile` in `defaultArgs` in `settings.json` first, then `OMP_PROFILE`. Sessions, models, skills, MCP servers, and plugins all come from that profile.
 
-If `~/.pi/.env` exists, its variables (provider API keys, for example) are passed to every Pi or OMP process and to the terminal. A variable already set in the environment wins.
+If `~/.pi/.env` exists, its variables (provider API keys, for example) are passed to every Pi or OMP process. A variable already set in the environment wins.
 
 ### OMP agent monitor
 
@@ -90,7 +91,7 @@ In an SSH window, all of this runs on the server, and the server helper must com
 
 ## Linked tasks
 
-A linked task lets the agent change several Git repositories together, for example a library and the app that uses it. Start one from **Linked task** on the Home screen, the tab bar, or `/linked-task`.
+A linked task lets the agent change several Git repositories together, for example a library and the app that uses it. Start one from **Linked task** on the Home screen, the project switcher, or `/linked-task`.
 
 - A **repo set** is a saved group of repositories with one main repository. The agent starts in the main one and follows its project rules. Make sets in the same dialog or with `/new-repo-set`.
 - **Isolated** (default) gives each repository a new worktree, all on one new branch, so your own checkouts do not change. **In place** edits your checkouts on their current branches.
@@ -280,9 +281,9 @@ Quick Chat opens a compact window for a new task or an existing session, using t
 
 ## Remote Linux projects over SSH
 
-**Connect via SSH** on Home or the sidebar opens a separate window on your PC. Pi or OMP, the terminal, Git, file work, and saved sessions all run under the account on the server. Nothing is copied from your PC: no checkout, no agent install, no provider keys. The window only receives the files, diffs, messages, and terminal output it shows. Use a server you trust and a separate account without admin rights.
+**Connect via SSH** on Home or the sidebar opens a separate window on your PC. Pi or OMP, Git, file work, and saved sessions all run under the account on the server. The terminal is not available in this window: Tern serves its client on the server's own loopback address, which the window cannot reach. Nothing is copied from your PC: no checkout, no agent install, no provider keys. The window only receives the files, diffs, and messages it shows. Use a server you trust and a separate account without admin rights.
 
-1. Install Node.js 22+, npm, Python, make, a C++ compiler, `flock`, Git and Pi or OMP on the server. Configure the agent on the server. The non-interactive shell must find Node and the agent (`~/.local/bin` and `~/.bun/bin` are also searched).
+1. Install Node.js 22+, npm, `flock`, Git and Pi or OMP on the server. Configure the agent on the server. The non-interactive shell must find Node and the agent (`~/.local/bin` and `~/.bun/bin` are also searched).
 2. Set up OpenSSH on the PC. Verify the server's host key independently and confirm `ssh -T -o BatchMode=yes my-server true` works. Use SSH config aliases for nonstandard ports and jump hosts. No passwords or private keys go into the app.
 3. In **Connect via SSH**, choose a literal `Host` from `~/.ssh/config`, enter `user@host`, or paste `ssh my-server` and choose **Test connection**. OpenSSH resolves the actual settings. By default the server reopens the projects it had open last time; to open another folder as well, choose one under the remote home or enter an absolute path. Recent destinations are remembered locally; remove one with ×.
 4. If the helper is missing, choose **Install and connect** and confirm the destination. If it is from another Pi Desktop build (its `build-id` differs from the client's), choose **Update and connect**; an outdated helper does not know newer actions, such as split panes. The client sends its bundled helper over SSH and runs `npm ci` in a private staging directory. The server needs `tar` and access to npm. An existing installation is replaced only after you confirm, and only while no remote window uses it.
@@ -302,11 +303,11 @@ tar -C "$s" -xzf ~/helper.tar.gz && (cd "$s" && npm ci --omit=dev --no-audit --n
 { [ ! -e "$d" ] || flock -n "$d/.session.lock" mv -T "$d" "$s.old"; } && mv -T "$s" "$d" && rm -rf "$s.old" ~/helper.tar.gz
 ```
 
-Open more server folders from that window using absolute paths. Each server keeps its own window layout, so project tabs you closed stay closed on the next connection.
+Open more server folders from that window using absolute paths. Each server keeps its own window layout, so projects you closed stay closed on the next connection.
 
 Home and the sidebar list servers under **Connect via SSH**: the ones you pin with the pin button in the dialog, or, until you pin any, the ones you connected to before. A click connects and reopens the server's projects from last time; the dialog opens only when the helper needs installing or updating. A server with no saved projects opens an empty window: choose **+ Open project** there to pick a folder.
 
-The helper talks over the SSH connection itself and opens no port. Only one window at a time can use a server account's `~/.config/pi-desktop-ssh`. Closing the connection stops the terminals and agents the app started; jobs you detached yourself keep running. Quick Chat, native file dialogs, system apps, the browser, and HTML/PDF previews do not work in remote windows. If the link drops, choose **Reconnect** in the banner to reload the window on a fresh connection. Nothing falls back to your PC, and commands are not replayed.
+The helper talks over the SSH connection itself and opens no port. Only one window at a time can use a server account's `~/.config/pi-desktop-ssh`. Closing the connection stops the agents the app started; jobs you detached yourself keep running. Quick Chat, native file dialogs, system apps, the browser, and HTML/PDF previews do not work in remote windows. If the link drops, choose **Reconnect** in the banner to reload the window on a fresh connection. Nothing falls back to your PC, and commands are not replayed.
 
 **Copy** in an SSH window puts plain text on **your computer's clipboard**, including text already displayed when the connection drops. The server cannot read or write your clipboard.
 
@@ -326,11 +327,11 @@ Launching again with the same folder brings that window to the front. Only one w
 
 ## Layout
 
-The layout menu in the status bar hides the sidebar, project tabs, or session tabs, each on its own, and remembers your choice after a restart. **Focus mode** (`Ctrl/Cmd+Shift+B` by default) hides all navigation for a while. The same shortcut or the status bar brings your layout back; projects stay open and sessions keep running.
+The layout menu in the top bar hides the sidebar or the session tabs, each on its own, and remembers your choice after a restart. **Focus mode** (`Ctrl/Cmd+Shift+B` by default) hides the sidebar and the top bar for a while. The same shortcut or the **Exit focus mode** button in the corner brings your layout back; projects stay open and sessions keep running.
 
-**+ Open project** in the tab bar or sidebar opens another folder without leaving Chat. It stays visible when the project tabs scroll. With both navigation areas hidden, use the **+** in the status bar. In an SSH window, pick a remote project, the home folder or a folder under it, or enter any absolute path on that server.
+**Open project…** in the sidebar, or in the project switcher, opens another folder without leaving Chat. In an SSH window, pick a remote project, the home folder or a folder under it, or enter any absolute path on that server.
 
-Click **Workspace**, **Activity**, **Recent**, **Archived**, or **Tools** to fold that section to the bottom of the sidebar, and click again to put it back. **Project** folds in place. Each section remembers its state.
+The sidebar lists the open project's sessions by recency (Pinned, Today, Yesterday, Previous 7 days, Older); type in **Search sessions** to filter them, or open the project switcher to see every project. Click **Archived** to fold the archived sessions, and click again to put them back; it remembers its state.
 
 ## Keyboard shortcuts
 
@@ -389,11 +390,9 @@ npm install --ignore-scripts=false
 npm run dev
 ```
 
-`--ignore-scripts=false` runs the install scripts that prepare Electron and the native modules, even if your npm configuration turns scripts off.
+`--ignore-scripts=false` runs the install scripts that prepare Electron, even if your npm configuration turns scripts off.
 
 ### Windows
-
-Windows needs extra steps because **node-pty** (the terminal backend) compiles a native module against Electron's ABI.
 
 #### 1. Install prerequisites
 
@@ -401,11 +400,6 @@ Install these **before** cloning:
 
 - [Git for Windows](https://git-scm.com/download/win)
 - [Node.js LTS](https://nodejs.org), via the official Windows installer (adds `node` and `npm` to PATH)
-- **Visual Studio Build Tools 2022**, downloaded from [Visual Studio downloads](https://visualstudio.microsoft.com/downloads/#build-tools-for-visual-studio-2022)
-  - Select the **Desktop development with C++** workload
-  - Open **Individual components**, search `Spectre`, and install **Spectre-mitigated libs for v143 toolset**
-
-> **Use VS Build Tools 2022, not 2026.** node-pty needs Spectre-mitigated runtime libraries. VS 2022 stable (v143 toolset) ships them. VS 2026 preview (v180 toolset) does not, and `npm install` then fails with `MSB8040: Spectre-mitigated libraries are required for this project`.
 
 #### 2. Add a Windows Defender exclusion (recommended)
 
@@ -421,7 +415,7 @@ cd pi-desktop
 npm install --ignore-scripts=false
 ```
 
-`--ignore-scripts=false` runs the install scripts even if your npm configuration turns them off. The postinstall script rebuilds `node-pty` against Electron's ABI and downloads the Electron binary if it is missing. The first install can take a few minutes.
+`--ignore-scripts=false` runs the install scripts even if your npm configuration turns them off. The postinstall script downloads the Electron binary if it is missing. The first install can take a few minutes.
 
 If the Electron binary is still missing after install, follow the [manual Electron binary download](#manual-electron-binary-download) steps below. They fix the case where Electron's postinstall extraction leaves a partial `dist` folder.
 

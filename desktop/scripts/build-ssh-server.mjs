@@ -1,4 +1,4 @@
-// Run on the development PC. Only node-pty must be installed for the server's ABI.
+// Run on the development PC. The helper bundles every dependency it has.
 import { build } from 'esbuild'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -6,20 +6,15 @@ import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
 const dir = 'out/ssh'
-const { version, packages } = JSON.parse(await readFile('package-lock.json', 'utf8'))
+const { version } = JSON.parse(await readFile('package-lock.json', 'utf8'))
 await build({
   entryPoints: ['src/main/ssh/server.ts'], outfile: `${dir}/server.cjs`,
-  platform: 'node', target: 'node22', bundle: true, external: ['node-pty'],
+  platform: 'node', target: 'node22', bundle: true,
   alias: { electron: resolve('src/main/ssh/host.ts') },
 })
-const manifest = {
-  name: 'pi-desktop-ssh', private: true, version,
-  dependencies: { 'node-pty': packages['node_modules/node-pty'].version },
-}
+const manifest = { name: 'pi-desktop-ssh', private: true, version }
 await writeFile(`${dir}/package.json`, JSON.stringify(manifest))
-const locked = { '': manifest }
-for (const key of ['node_modules/node-pty', 'node_modules/node-addon-api']) locked[key] = packages[key]
-await writeFile(`${dir}/package-lock.json`, JSON.stringify({ name: manifest.name, version, lockfileVersion: 3, packages: locked }))
+await writeFile(`${dir}/package-lock.json`, JSON.stringify({ name: manifest.name, version, lockfileVersion: 3, packages: { '': manifest } }))
 const files = ['server.cjs', 'package.json', 'package-lock.json']
 await mkdir(`${dir}/resources`, { recursive: true })
 for (const file of await readdir('resources')) {

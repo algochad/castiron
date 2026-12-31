@@ -17,9 +17,7 @@ export function openPathRefusalPrompt(refusal: OpenPathRefusal, t: Translate): {
       return { message: t('openPath.refusal.launchFailed'), followUp: 'system' }
     case 'system-open-failed':
       return { message: t('openPath.refusal.systemOpenFailed'), followUp: 'reveal' }
-    case 'no-terminal-workspace':
-      return { message: t('openPath.refusal.noTerminalWorkspace'), followUp: null }
-    case 'editor-running':
-      return { message: t('openPath.refusal.editorRunning'), followUp: null }
+    case 'tern-unavailable':
+      return { message: t('openPath.refusal.ternUnavailable'), followUp: 'system' }
   }
 }

@@ -7,7 +7,6 @@
 import type { PermissionRule } from '../../resources/permission-rules'
 import type { LinkedTaskMode, RepoRole } from '../../resources/repo-set-map'
 import type { TokenUsage } from './token-usage'
-import type { TerminalSlot } from './terminal-slot'
 import type { ExtensionStatuses } from './extension-status'
 import type { RoleSelectors } from './agent-roles'
 
@@ -220,11 +219,11 @@ export const IPC_CHANNELS = {
   GIT_AVAILABILITY_GET: 'git:availability-get',
   GIT_AVAILABILITY_RECHECK: 'git:availability-recheck',
 
-  // Terminal
-  TERMINAL_START: 'terminal:start',
-  TERMINAL_INPUT: 'terminal:input',
-  TERMINAL_RESIZE: 'terminal:resize',
-  TERMINAL_STOP: 'terminal:stop',
+  // Tern, the embedded terminal
+  TERN_STATUS: 'tern:status',
+  TERN_RESTART: 'tern:restart',
+  TERN_SHOW_WORKSPACE: 'tern:show-workspace',
+  TERN_CAPTURE: 'tern:capture',
 
   // Session tags
   TAG_GET: 'tag:get',
@@ -266,8 +265,9 @@ export const IPC_CHANNELS = {
   EVENT_RUNTIME_STATE_CHANGED: 'event:runtime-state-changed',
   EVENT_ACTIVATE_WORKSPACE: 'event:activate-workspace',
   EVENT_FILE_CHANGE: 'event:file-change',
-  EVENT_TERMINAL_DATA: 'event:terminal-data',
-  EVENT_TERMINAL_EXIT: 'event:terminal-exit',
+  EVENT_TERN_STATUS: 'event:tern-status',
+  /** The terminal shortcut pressed inside the embedded Tern client. */
+  EVENT_TERN_TOGGLE: 'event:tern-toggle',
   EVENT_COUNCIL_PROGRESS: 'event:council-progress',
   EVENT_VOICE_PROGRESS: 'event:voice-progress',
   EVENT_VOICE_SHORTCUT: 'event:voice-shortcut',
@@ -510,35 +510,6 @@ export interface PiStartOptions {
   engine?: AgentEngineKind
   args?: string[]
   env?: Record<string, string>
-}
-
-// ─── Terminal Types ─────────────────────────────────────────────────────────
-
-export interface TerminalStartOptions {
-  cwd?: string
-  cols?: number
-  rows?: number
-  /** Which of the workspace's PTYs to start; the shell when left out. */
-  slot?: TerminalSlot
-}
-
-export interface TerminalStartResult {
-  pid: number
-  shell: string
-  cwd: string
-}
-
-export interface TerminalDataEvent {
-  workspaceId: string
-  slot: TerminalSlot
-  data: string
-}
-
-export interface TerminalExitEvent {
-  workspaceId: string
-  slot: TerminalSlot
-  exitCode: number
-  signal?: number
 }
 
 // ─── Pi RPC Event Types (subset used by renderer) ───────────────────────────
@@ -1583,8 +1554,6 @@ export interface AppSettings {
   fontSize: number
   // Installed font family for UI and chat; empty keeps the built-in fonts.
   uiFontFamily: string
-  // Terminal (xterm) font size in px — independent of the UI font size.
-  terminalFontSize: number
   // Code editor (CodeMirror) font size in px — independent of the UI font size.
   codeEditorFontSize: number
   // Chat column width: 'normal' keeps a readable column, 'full' uses the whole
@@ -1682,7 +1651,6 @@ export interface VoiceStatus {
   selectedPrecision: VoicePrecision
   device: VoiceDevice
   /** The saved device needs a different set of startup switches than this run has. */
-  restartRequired: boolean
   transcriber: VoiceTranscriber
   server: VoiceServerSettings
   /** An API key for the server is saved. The key itself never leaves the main process. */

@@ -4,7 +4,6 @@ import type { EditorId, OpenPathRequest } from '../shared/editors'
 import { KNOWN_EDITORS, type EditorInstall } from './editor-detection'
 import type { PathFacts } from './open-path-policy'
 import { createPathOpener, type PathOpenerDeps } from './path-opener'
-import type { TerminalProgram } from './terminal-program'
 
 const FILE_FACTS: PathFacts = { isFile: true, mode: 0o644 }
 const FOLDER_FACTS: PathFacts = { isFile: false, mode: 0o755 }
@@ -16,8 +15,8 @@ function install(id: EditorId, executable: string): EditorInstall {
 interface Options {
   preferred?: EditorId | null
   installs?: readonly EditorInstall[]
-  activeWorkspaceId?: string | null
-  editorRunning?: boolean
+  activeWorkspace?: { name: string; path: string } | null
+  ternOk?: boolean
   launchOk?: boolean
   systemOk?: boolean
 }
@@ -26,6 +25,7 @@ function setup(options: Options = {}) {
   const facts = new Map<string, PathFacts>([
     ['/w/a.ts', FILE_FACTS],
     ['/w/b.ts', FILE_FACTS],
+    ['/w/src/a.ts', FILE_FACTS],
     ['/w/run.sh', FILE_FACTS],
     ['/w/setup.exe', FILE_FACTS],
     ['/w/src', FOLDER_FACTS],
@@ -35,7 +35,7 @@ function setup(options: Options = {}) {
     reveal: [] as string[],
     system: [] as string[],
     launch: [] as [string, string[], string][],
-    prepare: [] as [string, TerminalProgram][],
+    tern: [] as [string, string, string, string[]][],
     forgetInstalls: 0,
   }
   const deps: PathOpenerDeps = {
@@ -54,10 +54,11 @@ function setup(options: Options = {}) {
       calls.launch.push([executable, args, cwd])
       return options.launchOk ?? true
     },
-    activeWorkspaceId: () => (options.activeWorkspaceId === undefined ? 'w1' : options.activeWorkspaceId),
-    isEditorTerminalRunning: () => options.editorRunning ?? false,
-    prepareEditorTerminal: (workspaceId, program) => { calls.prepare.push([workspaceId, program]) },
-    terminalProgram: (file, args) => ({ file, args }),
+    activeWorkspace: () => (options.activeWorkspace === undefined ? { name: 'proj', path: '/w' } : options.activeWorkspace),
+    openInTern: async (sessionName, dir, executable, args) => {
+      calls.tern.push([sessionName, dir, executable, args])
+      return options.ternOk ?? true
+    },
     openWithSystem: async (path) => {
       calls.system.push(path)
       return options.systemOk ?? true
@@ -84,7 +85,7 @@ test('a missing file is refused', async () => {
 
 test('Show in folder reveals the file', async () => {
   const { open, calls } = setup()
-  assert.deepEqual(await open({ action: 'reveal', path: '/w/a.ts' }), { ok: true, editorTerminalWorkspaceId: null })
+  assert.deepEqual(await open({ action: 'reveal', path: '/w/a.ts' }), { ok: true, showTerminal: false })
   assert.deepEqual(calls.reveal, ['/w/a.ts'])
 })
 
@@ -96,7 +97,7 @@ test('a relative tool path resolves against the panel root', async () => {
 
 test('a GUI editor launches with the line form', async () => {
   const { open, calls } = setup(VSCODE)
-  assert.deepEqual(await open({ action: 'editor', path: '/w/a.ts', line: 7 }), { ok: true, editorTerminalWorkspaceId: null })
+  assert.deepEqual(await open({ action: 'editor', path: '/w/a.ts', line: 7 }), { ok: true, showTerminal: false })
   assert.deepEqual(calls.launch, [['/usr/bin/code', ['--goto', '/w/a.ts:7'], '/w']])
 })
 
@@ -106,23 +107,23 @@ test('a folder opens in the editor without a line', async () => {
   assert.deepEqual(calls.launch, [['/usr/bin/code', ['/w/src'], '/w/src']])
 })
 
-test('a terminal editor is prepared as its own program, never typed into a shell', async () => {
+test('a terminal editor opens in a Tern tab of the workspace session, and asks for the panel', async () => {
   const { open, calls } = setup(NEOVIM)
-  assert.deepEqual(await open({ action: 'editor', path: '/w/a.ts', line: 3 }), { ok: true, editorTerminalWorkspaceId: 'w1' })
-  assert.deepEqual(calls.prepare, [['w1', { file: '/usr/bin/nvim', args: ['+3', '/w/a.ts'] }]])
+  assert.deepEqual(await open({ action: 'editor', path: '/w/a.ts', line: 3 }), { ok: true, showTerminal: true })
+  assert.deepEqual(calls.tern, [['proj', '/w', '/usr/bin/nvim', ['+3', '/w/a.ts']]])
   assert.deepEqual(calls.launch, [])
 })
 
-test('a terminal editor with no workspace is refused', async () => {
-  const { open, calls } = setup({ ...NEOVIM, activeWorkspaceId: null })
-  assert.deepEqual(await open({ action: 'editor', path: '/w/a.ts' }), { ok: false, refusal: 'no-terminal-workspace' })
-  assert.deepEqual(calls.prepare, [])
+test('a terminal editor with no workspace opens a session named after the file\'s folder', async () => {
+  const { open, calls } = setup({ ...NEOVIM, activeWorkspace: null })
+  assert.deepEqual(await open({ action: 'editor', path: '/w/src/a.ts' }), { ok: true, showTerminal: true })
+  assert.deepEqual(calls.tern, [['src', '/w/src', '/usr/bin/nvim', ['/w/src/a.ts']]])
 })
 
-test('a second terminal editor open leaves the running editor alone', async () => {
-  const { open, calls } = setup({ ...NEOVIM, editorRunning: true })
-  assert.deepEqual(await open({ action: 'editor', path: '/w/b.ts' }), { ok: false, refusal: 'editor-running', editorTerminalWorkspaceId: 'w1' })
-  assert.deepEqual(calls.prepare, [])
+test('a terminal editor is refused when Tern cannot open it', async () => {
+  const { open, calls } = setup({ ...NEOVIM, ternOk: false })
+  assert.deepEqual(await open({ action: 'editor', path: '/w/a.ts' }), { ok: false, refusal: 'tern-unavailable' })
+  assert.deepEqual(calls.launch, [])
 })
 
 test('a missing saved editor falls back to the system app', async () => {
@@ -147,7 +148,7 @@ test('System default for a runnable file is refused too', async () => {
 
 test('the system app opens a plain file', async () => {
   const { open, calls } = setup()
-  assert.deepEqual(await open({ action: 'system', path: '/w/a.ts' }), { ok: true, editorTerminalWorkspaceId: null })
+  assert.deepEqual(await open({ action: 'system', path: '/w/a.ts' }), { ok: true, showTerminal: false })
   assert.deepEqual(calls.system, ['/w/a.ts'])
 })
 

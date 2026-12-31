@@ -68,7 +68,6 @@
       "unknownMimeType": "невідомий",
       "unsupportedImageType": "Формат зображення не підтримується ({{mimeType}}). Використовуйте PNG, JPEG, GIF або WebP."
     },
-    "closeFileTree": "Закрити дерево файлів",
     "commandPopup": {
       "selectHint": "↑↓ навігація · Enter/Tab вибрати · Esc закрити"
     },
@@ -84,6 +83,10 @@
     "council": {
       "planWithCouncil": "Планування з радою",
       "startEngineFirst": "Запустіть Pi/OMP для планування з радою"
+    },
+    "dock": {
+      "closeAriaLabel": "",
+      "tabsAriaLabel": ""
     },
     "draftRecoveryFailed": "Не вдалося прочитати або зберегти чернетку на цьому пристрої. Скопіюйте її перед закриттям.",
     "emptyState": {
@@ -845,7 +848,6 @@
       "alreadyAttached": "Файл сесії вже підключений до запущеного процесу",
       "attachedToDifferentWorkspace": "Сесія вже підключена до процесу іншого проєкту",
       "ompNoClone": "Рушій OMP не підтримує клонування сесії",
-      "openInAnotherProcess": "Ця сесія відкрита в іншому процесі агента. Спочатку закрийте її там.",
       "openInAnotherWindow": "Ця сесія відкрита в іншому вікні Pi Desktop. Спочатку закрийте її там.",
       "pathMustExist": "{{field}} має вказувати на наявний файл сесії Pi",
       "projectMismatch": "Проєкт сесії не збігається з активним проєктом",
@@ -1182,13 +1184,12 @@
     "openInEditor": "Відкрити в редакторі",
     "openWithSystem": "Відкрити в системному застосунку",
     "refusal": {
-      "editorRunning": "У терміналі цього проєкту вже відкрито редактор. Закрийте його й спробуйте ще раз.",
       "launchFailed": "Редактор не запустився.",
-      "noTerminalWorkspace": "Спочатку відкрийте проєкт. Термінальні редактори відкриваються в панелі термінала проєкту.",
       "notFound": "Цього файлу або папки більше немає.",
       "outsideRoots": "Цей шлях знаходиться поза відкритими проєктами.",
       "runnableFile": "Цей файл може запуститися як програма, тому його не відкрито в системному застосунку.",
-      "systemOpenFailed": "Системі не вдалося відкрити цей файл або папку."
+      "systemOpenFailed": "Системі не вдалося відкрити цей файл або папку.",
+      "ternUnavailable": ""
     },
     "refusalTitle": "Не вдалося відкрити",
     "showInExplorer": "Показати у Провіднику",
@@ -1303,6 +1304,12 @@
       "target": "Ціль: {{path}}",
       "title": "Дозволити {{tool}}?"
     }
+  },
+  "projectSwitcher": {
+    "dialogAriaLabel": "",
+    "triggerAriaLabel": "",
+    "triggerTitleNoProject": "",
+    "triggerTitleWithPath": ""
   },
   "quickChat": {
     "activeTasksCount_one": "Виконується {{count}} завдання",
@@ -1869,10 +1876,6 @@
       "description": "Наприкінці ходу {{agent}} може запропонувати до трьох наступних кроків: наприклад, додати тести або перевірити те, що не вдалося. Натисніть крок, щоб вставити його в поле повідомлення. Діє для сесій, запущених після збереження.",
       "label": "Пропонувати наступні кроки"
     },
-    "terminalFontSize": {
-      "description": "Розмір шрифту панелі термінала",
-      "label": "Розмір шрифту термінала"
-    },
     "theme": {
       "deleteConfirmMessage": "Видалити тему «{{themeName}}»? Цю дію неможливо скасувати.",
       "deleteConfirmTitle": "Видалити тему",
@@ -1947,7 +1950,6 @@
         "int8": "Версія для CPU (int8)"
       },
       "remove": "Видалити",
-      "restartRequired": "Перезапустіть Pi Desktop, щоб застосувати зміну.",
       "runOn": "Виконувати на",
       "runtimeCpu": "Працює на процесорі (CPU) з версією кожної моделі для CPU.",
       "runtimeCpuNoGpu": "Відповідну відеокарту не знайдено. Розпізнавання працює на процесорі (CPU) з версією кожної моделі для CPU.",
@@ -1993,13 +1995,19 @@
       "heading_many": "В архіві ({{count}})",
       "heading_other": "В архіві ({{count}})"
     },
+    "groups": {
+      "older": "",
+      "pinned": "",
+      "today": "",
+      "week": "",
+      "yesterday": ""
+    },
     "header": {
       "closeSidebar": "Закрити бічну панель",
       "homeAriaLabel": "Головна",
       "homeTitle": "Головна (Esc — до запуску завдань)"
     },
     "nav": {
-      "activitySection": "Активність",
       "chat": "Чат",
       "missionControl": "Центр керування",
       "missionControlTitle": "Усі фонові сесії та процеси",
@@ -2010,14 +2018,11 @@
       "timelineTitleWithProject": "Хронологія {{project}}",
       "workflows": "Робочі процеси",
       "workflowsTitleNoProject": "Усі запуски процесів (проєкт не відкрито)",
-      "workflowsTitleWithProject": "Запуски процесів у {{project}}",
-      "workspaceSection": "Проєкт"
+      "workflowsTitleWithProject": "Запуски процесів у {{project}}"
     },
     "newSessionButton": {
       "label": "Нова сесія",
-      "openProjectToBegin": "Відкрийте проєкт для початку",
       "shortcutKbd": "Ctrl N",
-      "startsIn": "Запускається в {{project}}",
       "titleNoProject": "Спочатку відкрийте проєкт",
       "titleWithShortcut": "Почати нову сесію в цьому проєкті (Ctrl/Cmd+N)"
     },
@@ -2032,6 +2037,11 @@
       "headingWithProject": "Нещодавні в {{project}}",
       "startOneNow": "Почати сесію",
       "viewAll": "Показати всі"
+    },
+    "search": {
+      "clearAriaLabel": "",
+      "noResults": "",
+      "placeholder": ""
     },
     "sessionNamePlaceholder": "Назва сесії",
     "sessionRow": {
@@ -2111,7 +2121,7 @@
     "hint": "Виберіть довірений хост із налаштувань SSH або введіть адресу. Можна вставити ssh і псевдонім.",
     "host": "Псевдонім SSH або користувач@хост",
     "installConnect": "Установити й підключитися",
-    "installDetail": "npm встановить помічник і node-pty в ~/.local/share/pi-desktop-ssh. Порт не відкривається.",
+    "installDetail": "npm встановить помічник в ~/.local/share/pi-desktop-ssh. Порт не відкривається.",
     "installPrompt": "Установити або оновити помічник Pi Desktop на {{host}}?",
     "invalidFolder": "Папка не існує або недоступна.",
     "lastProjects": "Знову відкрити проєкти минулого сеансу",
@@ -2264,10 +2274,9 @@
     }
   },
   "statusBar": {
-    "compact": "стиснути",
     "compactContextTitle": "Стиснути контекст — узагальнити листування для звільнення місця",
-    "compacting": "стиснення…",
     "contextUsage": "Контекст: {{tokens}} / {{contextWindow}} токенів",
+    "costTitle": "",
     "followUpQueued_one": "Продовжень у черзі: {{count}}",
     "followUpQueued_few": "Продовжень у черзі: {{count}}",
     "followUpQueued_many": "Продовжень у черзі: {{count}}",
@@ -2285,12 +2294,7 @@
     "steerQueued_many": "Вказівок у черзі: {{count}}",
     "steerQueued_other": "Вказівок у черзі: {{count}}",
     "streaming": "отримання відповіді",
-    "waitingOnPromptElsewhere": "{{agent}} чекає на відповідь в іншому проєкті; перейдіть туди, щоб відповісти",
-    "workflowCount_one": "{{count}} процес",
-    "workflowCount_few": "{{count}} процеси",
-    "workflowCount_many": "{{count}} процесів",
-    "workflowCount_other": "{{count}} процесу",
-    "workflowsFallback": "процеси"
+    "waitingOnPromptElsewhere": "{{agent}} чекає на відповідь в іншому проєкті; перейдіть туди, щоб відповісти"
   },
   "store": {
     "confirm": {
@@ -2407,20 +2411,16 @@
     "taskPlaceholder": "Виправ тести, що падають, поясни причину та підготуй зміни до перевірки…"
   },
   "terminal": {
-    "clearAriaLabel": "Очистити термінал",
-    "clearTitle": "Очистити",
     "hideTitle": "Приховати термінал (оболонка продовжить роботу)",
     "maximizeLabel": "Розгорнути термінал",
-    "restartHint": "Натисніть будь-яку клавішу, щоб запустити нову оболонку",
+    "notInstalled": "",
     "restoreLabel": "Відновити розмір термінала",
-    "sendOutputToChat": "",
-    "sendSelectionToChat": "",
+    "retry": "",
     "sendToChatTitle": "",
-    "tabs": {
-      "editor": "Редактор",
-      "shell": "Термінал"
-    },
-    "title": "Термінал"
+    "starting": "",
+    "title": "Термінал",
+    "unavailable": "",
+    "workspaceFailed": ""
   },
   "themes": {
     "builtin": {
@@ -2616,6 +2616,9 @@
       "summaryNext_other": "створено {{count}} файла"
     }
   },
+  "topBar": {
+    "dockAriaLabel": ""
+  },
   "tray": {
     "show": "Показати Pi Desktop",
     "stillRunningBody": "Вікно згорнуто до системного трея. Натисніть значок у треї, щоб відкрити його, або виберіть «Вийти» для завершення роботи.",
@@ -2786,21 +2789,17 @@
     "exitFocusMode": "Вийти з режиму зосередження",
     "focusMode": "Режим зосередження",
     "layout": "Вигляд",
-    "projectTabs": "Вкладки проєктів",
     "sessionTabs": "Вкладки сесій"
   },
   "workspaceTabs": {
     "closeSessionTab": "Закрити вкладку сесії",
     "closeTabAriaLabel": "Закрити {{name}}",
-    "closeTools": "Закрити інструменти",
     "newIsolatedTabAriaLabel": "Нова ізольована вкладка Git",
     "newIsolatedTabTitle": "Нова ізольована вкладка Git (потрібен Git-проєкт)",
     "newLinkedTaskAriaLabel": "Нове пов’язане завдання",
     "newLinkedTaskTitle": "Нове пов’язане завдання в кількох репозиторіях",
     "newSessionAriaLabel": "Нова сесія в цьому проєкті",
     "newSessionFallback": "Нова сесія",
-    "sessions": "Сесії",
-    "sessionTabTitleRenamable": "{{path}}\n\nПодвійне клацання — перейменувати · правою кнопкою — дії",
-    "tools": "Інструменти"
+    "sessionTabTitleRenamable": "{{path}}\n\nПодвійне клацання — перейменувати · правою кнопкою — дії"
   }
 }

@@ -21,8 +21,14 @@ test('a failed system open offers Show in folder, not the system app again', () 
   assert.equal(prompt.message, 'The system could not open this file or folder.')
 })
 
+test('a terminal editor Tern could not open offers the system app', () => {
+  const prompt = openPathRefusalPrompt('tern-unavailable', t)
+  assert.equal(prompt.followUp, 'system')
+  assert.doesNotMatch(prompt.message, /^openPath\./)
+})
+
 test('other refusals offer no follow-up and have text', () => {
-  for (const refusal of ['outside-roots', 'not-found', 'no-terminal-workspace', 'editor-running'] as const) {
+  for (const refusal of ['outside-roots', 'not-found'] as const) {
     const prompt = openPathRefusalPrompt(refusal, t)
     assert.equal(prompt.followUp, null)
     assert.doesNotMatch(prompt.message, /^openPath\./)

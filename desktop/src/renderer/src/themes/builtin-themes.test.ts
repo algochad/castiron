@@ -5,7 +5,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { validateThemeFile } from '../../../shared/theme/theme-file'
 import { resolveThemeVars } from '../../../shared/theme/resolve'
-import { TOKEN_NAMES, cssVarForToken } from '../../../shared/theme/tokens'
+import { ON_FILL_TOKENS, TOKEN_NAMES, cssVarForToken } from '../../../shared/theme/tokens'
 import { BUILTIN_THEME_IDS, themeDisplayName } from './index'
 import { BUILTIN_THEME_IDS as SHARED_BUILTIN_THEME_IDS } from '../../../shared/theme/builtin-ids'
 
@@ -50,8 +50,11 @@ test('ported themes pin every token in overrides (parity guarantee)', () => {
     // so they derive via MIX(..., 15) / MIX(..., 35) instead of pinning the
     // raw value that would carry the theme-blind bug forward.
     const derivedOnly = new Set(['error-hover', 'border-strong-hover'])
+    // The engine computes the text colour on a fill from the fill itself, so a
+    // ported theme has no legacy value to pin for it.
+    const computed = new Set(Object.keys(ON_FILL_TOKENS))
     for (const token of TOKEN_NAMES) {
-      if (seedBacked.has(token) || derivedOnly.has(token)) continue
+      if (seedBacked.has(token) || derivedOnly.has(token) || computed.has(token)) continue
       assert.ok(theme.overrides?.[token], `${id}: token ${token} not pinned`)
     }
   }

@@ -39,7 +39,7 @@ function stubPiDesktop(): void {
     voice: {
       status: async () => ({
         catalog: [], installed: [], selectedModel: null, selectedPrecision: 'int8',
-        device: 'auto', restartRequired: false, transcriber: 'local',
+        device: 'auto', transcriber: 'local',
       }),
       transcribe: async () => '',
     },

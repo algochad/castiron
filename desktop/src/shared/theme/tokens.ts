@@ -11,9 +11,9 @@ export const TOKEN_NAMES = [
   // border
   'border', 'border-strong', 'border-strong-hover', 'focus',
   // accent
-  'accent', 'accent-hover', 'accent-fg', 'accent-bg',
+  'accent', 'accent-hover', 'accent-fg', 'accent-bg', 'on-accent',
   // status
-  'success', 'success-bg', 'warning', 'warning-bg', 'error', 'error-hover', 'error-bg',
+  'success', 'success-bg', 'warning', 'warning-bg', 'error', 'error-hover', 'error-bg', 'on-error',
   'info', 'info-bg', 'special', 'special-bg',
   // misc
   'chat-column', 'chat-column-border', 'scrollbar', 'scrollbar-hover',
@@ -30,6 +30,16 @@ export const SEED_TO_TOKEN: Record<SeedName, TokenName> = {
   warning: 'warning',
   error: 'error',
 }
+
+/**
+ * Text and icons drawn on top of a filled token. No CSS mix can pick black or
+ * white by contrast, so the engine computes these from the fill (see
+ * `shared/theme/color.ts`); a theme file may still override them.
+ */
+export const ON_FILL_TOKENS = {
+  'on-accent': 'accent',
+  'on-error': 'error',
+} as const satisfies Record<string, TokenName>
 
 export function cssVarForToken(name: string): string {
   return `--color-${name}`

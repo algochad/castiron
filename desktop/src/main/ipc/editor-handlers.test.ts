@@ -28,7 +28,7 @@ before(async () => {
       if (event === UNTRUSTED_EVENT) throw new Error('Unauthorized main window sender')
     },
     workspaceManager: { getWorkspaces: () => [], getActivePanelRoot: () => null, getActiveWorkspace: () => null },
-    terminalService: {},
+    ternService: {},
     knownSessionFolders: new Set<string>(),
   } as unknown as IpcContext)
 })

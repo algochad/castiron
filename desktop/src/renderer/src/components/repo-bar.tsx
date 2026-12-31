@@ -146,7 +146,7 @@ export function RepoBar(): React.JSX.Element | null {
         <button
           type="button"
           onClick={() => setShipOpen(true)}
-          className="flex items-center gap-1 rounded bg-accent px-2 py-0.5 text-[11px] font-medium text-white transition-colors hover:bg-accent-hover"
+          className="flex items-center gap-1 rounded bg-accent px-2 py-0.5 text-[11px] font-medium text-on-accent transition-colors hover:bg-accent-hover"
           title={t('repoSets.bar.shipAllTitle')}
         >
           <Rocket size={12} aria-hidden="true" />

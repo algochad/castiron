@@ -10,8 +10,6 @@ import { isContinueShortcut } from '../../shared/continue-turn'
 import { composePrompt, resendPrompt } from './utils/compose-prompt'
 import { clearChatDraftsForSession, clearChatDraftsForWorkspace } from './utils/ssh-chat-draft'
 import { firstQueued, withQueued, withoutQueued, withoutChats, type SendQueueHold, type SendQueueHolds, type SendQueues } from './send-queue'
-import { withEditorTerminal, withoutEditorTerminal } from './editor-terminal-state'
-import type { TerminalSlot } from '../../shared/terminal-slot'
 import type { ExtensionStatuses } from '../../shared/extension-status'
 import { hiddenTabsAfterActivation, moveProjectTab, projectTabs, readHiddenProjectTabs, readProjectTabOrder, rememberHiddenProjectTabs, rememberProjectTabOrder } from './utils/tab-navigation'
 import { readWorkspaceLayout, toggleWorkspaceLayout, type WorkspaceLayout } from './utils/focus-mode'
@@ -443,10 +441,6 @@ interface AppState extends WorkspaceLayout {
   /** The main chat's share of the row while panes are open. */
   mainSplitWeight: number
   terminalOpen: boolean
-  // Workspaces with a terminal editor in their editor slot, and the slot each
-  // workspace's terminal panel shows (see editor-terminal-state.ts).
-  editorTerminalWorkspaces: string[]
-  shownTerminalSlot: Record<string, TerminalSlot>
   reviewOpen: boolean
   settings: AppSettings | null
   // Settings panel edits not yet on disk (theme, piPath, permission mode,
@@ -749,11 +743,8 @@ interface AppActions {
   toggleSidebar: () => void
   toggleLayout: (item: keyof WorkspaceLayout) => void
   toggleTerminal: () => void
-  // Show the editor slot of a workspace's terminal panel in the chat view.
-  showEditorTerminal: (workspaceId: string) => void
-  // The terminal editor exited: drop its slot and show the shell again.
-  closeEditorTerminal: (workspaceId: string) => void
-  setShownTerminalSlot: (workspaceId: string, slot: TerminalSlot) => void
+  /** Show the terminal panel in the chat view. */
+  openTerminal: () => void
   toggleReview: () => void
   loadSettings: () => Promise<void>
   setSettingsDraft: (patch: Partial<AppSettings>) => void
@@ -1687,8 +1678,6 @@ export const useAppStore = create<AppState & AppActions>((set, get) => ({
   mainSplitWeight: 1,
   ...readWorkspaceLayout(),
   terminalOpen: false,
-  editorTerminalWorkspaces: [],
-  shownTerminalSlot: {},
   reviewOpen: false,
   settings: null,
   settingsDraft: {},
@@ -3072,13 +3061,7 @@ export const useAppStore = create<AppState & AppActions>((set, get) => ({
 
   toggleTerminal: () => set((state) => ({ terminalOpen: !state.terminalOpen })),
 
-  showEditorTerminal: (workspaceId) =>
-    set((state) => ({ ...withEditorTerminal(state, workspaceId), terminalOpen: true, currentView: 'chat' })),
-
-  closeEditorTerminal: (workspaceId) => set((state) => withoutEditorTerminal(state, workspaceId)),
-
-  setShownTerminalSlot: (workspaceId, slot) =>
-    set((state) => ({ shownTerminalSlot: { ...state.shownTerminalSlot, [workspaceId]: slot } })),
+  openTerminal: () => set({ terminalOpen: true, currentView: 'chat' }),
 
   toggleReview: () => set((state) => ({ reviewOpen: !state.reviewOpen })),
 

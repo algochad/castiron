@@ -12,7 +12,6 @@ const initialState = useAppStore.getState()
 
 const SHORTCUT_RECORDER = '[data-shortcut-recorder]'
 const CODE_EDITOR = '.cm-editor'
-const TERMINAL = '.xterm'
 // Ctrl alone, as the primary modifier on Linux and Windows.
 const CTRL = { metaKey: false, ctrlKey: true }
 
@@ -56,19 +55,13 @@ function keyEvent(change: Record<string, unknown> = {}): KeyboardEvent {
 
 /**
  * Delivers a key press in DOM order: the document capture listener, the focused element's own
- * key handler (CodeMirror's keymap or xterm), then the document bubble listener. Each step runs
- * only while the event still propagates.
+ * key handler (CodeMirror's keymap), then the document bubble listener. Each step runs only
+ * while the event still propagates.
  */
 function press(event: KeyboardEvent, focusedElement: (event: KeyboardEvent) => void = () => {}): void {
   handleAppShortcut(event)
   if (!event.cancelBubble) focusedElement(event)
   if (!event.cancelBubble) handleAppShortcutAfterTarget(event)
-}
-
-// xterm sends a control key to the shell, then calls preventDefault and stopPropagation.
-function xtermSendsKey(event: KeyboardEvent): void {
-  event.preventDefault()
-  event.stopPropagation()
 }
 
 // A CodeMirror keymap command ran: CodeMirror calls preventDefault and lets the event bubble.
@@ -220,9 +213,9 @@ test('file, review, terminal and sidebar shortcuts reveal and toggle their panel
   assert.equal(useAppStore.getState().sidebarOpen, true)
 })
 
-test('focus mode follows the active binding and a sidebar request reveals it without resetting the tab rows', () => {
+test('focus mode follows the active binding and a sidebar request reveals it without resetting the session strip', () => {
   useAppStore.setState({
-    currentView: 'chat', workflowPanelOpen: false, sidebarOpen: false, projectTabsVisible: false, sessionTabsVisible: true,
+    currentView: 'chat', workflowPanelOpen: false, sidebarOpen: false, sessionTabsVisible: true,
     settingsDraft: { shortcuts: { ...DEFAULT_SETTINGS.shortcuts, focusMode: 'Mod+Shift+J' } },
   })
   press(keyEvent({ key: 'B', code: 'KeyB', shiftKey: true }))
@@ -233,7 +226,6 @@ test('focus mode follows the active binding and a sidebar request reveals it wit
   const state = useAppStore.getState()
   assert.equal(state.focusMode, false)
   assert.equal(state.sidebarOpen, true)
-  assert.equal(state.projectTabsVisible, false)
   assert.equal(state.sessionTabsVisible, true)
 })
 
@@ -351,20 +343,6 @@ test('the thinking blocks shortcut opens them all first, then closes and opens t
   assert.equal(useAppStore.getState().allThinkingExpanded, true)
 })
 
-test('in the terminal, Ctrl+T goes to the shell, and Cmd+T on macOS still toggles the thinking blocks', () => {
-  setPlatform('linux')
-  let reachedXterm = false
-  press(keyEvent({ ...CTRL, key: 't', code: 'KeyT', target: new Target([TERMINAL]) }), (event) => {
-    reachedXterm = !event.defaultPrevented
-    xtermSendsKey(event)
-  })
-  assert.equal(reachedXterm, true)
-  assert.equal(useAppStore.getState().allThinkingExpanded, null)
-  setPlatform('darwin')
-  press(keyEvent({ key: 't', code: 'KeyT', target: new Target([TERMINAL]) }), xtermSendsKey)
-  assert.equal(useAppStore.getState().allThinkingExpanded, true)
-})
-
 test('push to talk holds while its keys are down and releases on its own key-up or a lost focus', () => {
   const commands: VoiceShortcutCommand[] = []
   const unsubscribe = onVoiceShortcut((command) => commands.push(command))
@@ -385,7 +363,7 @@ test('push to talk holds while its keys are down and releases on its own key-up 
   unsubscribe()
 })
 
-test('push to talk on Mod+Space types no space in the composer, and in the terminal Ctrl+Space goes to the shell', () => {
+test('push to talk on Mod+Space types no space in the composer', () => {
   const commands: VoiceShortcutCommand[] = []
   const unsubscribe = onVoiceShortcut((command) => commands.push(command))
   useAppStore.setState({ settings: { ...DEFAULT_SETTINGS, shortcuts: { ...DEFAULT_SETTINGS.shortcuts, pushToTalk: 'Mod+Space' } } })
@@ -397,14 +375,6 @@ test('push to talk on Mod+Space types no space in the composer, and in the termi
     assert.equal(pressed.defaultPrevented, true)
     handleAppShortcutRelease(keyEvent({ ...space, metaKey: false, ctrlKey: false }))
   }
-  assert.deepEqual(commands, ['hold', 'release', 'hold', 'release'])
-  // xterm sends Ctrl+Space to the shell as NUL, like the other plain Ctrl keys.
-  let reachedShell = false
-  press(keyEvent({ ...CTRL, key: ' ', code: 'Space', target: new Target([TERMINAL]) }), (event) => {
-    reachedShell = true
-    xtermSendsKey(event)
-  })
-  assert.equal(reachedShell, true)
   assert.deepEqual(commands, ['hold', 'release', 'hold', 'release'])
   unsubscribe()
 })
@@ -425,7 +395,7 @@ test('the Quick Chat key opens Quick Chat once from any focused element', async 
     shortcuts: { ...DEFAULT_SETTINGS.shortcuts, quickChat: 'Mod+Alt+Q', globalDictation: 'Mod+Alt+D' },
   })
   const platforms = ['darwin', 'linux', 'win32']
-  const targets = () => [new Target(), new Target([CODE_EDITOR]), new Target([TERMINAL])]
+  const targets = () => [new Target(), new Target([CODE_EDITOR])]
   const updates = await storeUpdatesDuring(() => {
     for (const platform of platforms) {
       setPlatform(platform)
@@ -457,66 +427,6 @@ test('with no Quick Chat key set, its usual chord stays with the focused element
   press(event)
   assert.equal(event.defaultPrevented, false)
   assert.equal(quickChatOpens, 0)
-})
-
-test('in the terminal, Ctrl+K, Ctrl+B, Ctrl+N, Ctrl+G, Ctrl+[ and Ctrl+] go to the shell on Linux and Windows', async () => {
-  arrangeShortcutEffects()
-  const expected: string[] = []
-  const reachedXterm: string[] = []
-  const updates = await storeUpdatesDuring(() => {
-    for (const platform of ['linux', 'win32']) {
-      setPlatform(platform)
-      for (const [key, code] of [['k', 'KeyK'], ['b', 'KeyB'], ['n', 'KeyN'], ['g', 'KeyG'], ['[', 'BracketLeft'], [']', 'BracketRight']]) {
-        expected.push(`${platform} ${code}`)
-        press(keyEvent({ ...CTRL, key, code, target: new Target([TERMINAL]) }), (event) => {
-          if (!event.defaultPrevented) reachedXterm.push(`${platform} ${code}`)
-          xtermSendsKey(event)
-        })
-      }
-    }
-  })
-  assert.deepEqual(reachedXterm, expected)
-  assert.equal(updates, 0)
-})
-
-test('in the terminal, the terminal toggle, Ctrl+Shift keys and macOS Cmd keys run their shortcuts before xterm', async () => {
-  const reachedXterm: string[] = []
-  const xterm = (event: KeyboardEvent) => { reachedXterm.push(event.code); xtermSendsKey(event) }
-  const inTerminal = { target: new Target([TERMINAL]) }
-  useAppStore.setState({ currentView: 'chat', workflowPanelOpen: false, terminalOpen: true })
-  setPlatform('linux')
-  press(keyEvent({ ...CTRL, ...inTerminal, key: '`', code: 'Backquote' }), xterm)
-  assert.equal(useAppStore.getState().terminalOpen, false)
-  // Moved to a control key, the toggle still closes the terminal from inside it.
-  useAppStore.getState().setSettingsDraft({ shortcuts: { ...DEFAULT_SETTINGS.shortcuts, terminal: 'Mod+J' } })
-  press(keyEvent({ ...CTRL, ...inTerminal, key: 'j', code: 'KeyJ' }), xterm)
-  assert.equal(useAppStore.getState().terminalOpen, true)
-  press(keyEvent({ ...CTRL, ...inTerminal, key: 'E', code: 'KeyE', shiftKey: true }), xterm)
-  await settle()
-  assert.equal(useAppStore.getState().chatSidePanel, 'files')
-  setPlatform('darwin')
-  press(keyEvent({ ...inTerminal, key: 'k', code: 'KeyK' }), xterm)
-  assert.equal(useAppStore.getState().commandPaletteOpen, true)
-  assert.deepEqual(reachedXterm, [])
-})
-
-test('in the terminal, a Ctrl key xterm does not send still runs its shortcut, and Windows copy and paste stay native', () => {
-  setPlatform('linux')
-  useAppStore.setState({ currentView: 'chat' })
-  const reachedXterm: string[] = []
-  // xterm 5.5 has no control character for Ctrl+Comma, so it lets the event bubble on.
-  const settings = keyEvent({ ...CTRL, key: ',', code: 'Comma', target: new Target([TERMINAL]) })
-  press(settings, (event) => { if (!event.defaultPrevented) reachedXterm.push(event.code) })
-  assert.deepEqual(reachedXterm, ['Comma'])
-  assert.equal(settings.defaultPrevented, true)
-  assert.equal(useAppStore.getState().currentView, 'settings')
-  // xterm skips Windows Ctrl+V and Ctrl+C (terminal-clipboard.ts) so that the browser pastes and copies.
-  setPlatform('win32')
-  for (const [key, code] of [['v', 'KeyV'], ['c', 'KeyC']]) {
-    const clipboardKey = keyEvent({ ...CTRL, key, code, target: new Target([TERMINAL]) })
-    press(clipboardKey)
-    assert.equal(clipboardKey.defaultPrevented, false)
-  }
 })
 
 test('in the code editor, its own indent, find-next and fold keys never run an app shortcut', async () => {
@@ -569,25 +479,25 @@ test('in the code editor, a shortcut its keymap leaves alone runs once, after th
   assert.deepEqual(palette, [true, true, true])
 })
 
-test('push to talk holds and releases from inside the code editor and the terminal', () => {
+test('push to talk holds and releases from inside the code editor', () => {
   const commands: VoiceShortcutCommand[] = []
   const unsubscribe = onVoiceShortcut((command) => commands.push(command))
   const reachedFocused: string[] = []
   for (const platform of ['darwin', 'linux']) {
     setPlatform(platform)
     const modifier = platform === 'darwin' ? {} : CTRL
-    for (const within of [CODE_EDITOR, TERMINAL]) {
+    for (const within of [CODE_EDITOR]) {
       const pushToTalk = { ...modifier, key: 'T', code: 'KeyT', shiftKey: true, target: new Target([within]) }
       press(keyEvent(pushToTalk), () => reachedFocused.push(`${platform} ${within}`))
       press(keyEvent({ ...pushToTalk, repeat: true }))
       handleAppShortcutRelease(keyEvent(pushToTalk))
     }
   }
-  // The editor binds no command to the key and sees it first; xterm never sees it.
+  // The editor binds no command to the key and sees it first.
   assert.deepEqual(reachedFocused, [`darwin ${CODE_EDITOR}`, `linux ${CODE_EDITOR}`])
   press(keyEvent({ ...CTRL, key: 'T', code: 'KeyT', shiftKey: true, target: new Target([CODE_EDITOR]) }))
   releasePushToTalk()
-  assert.deepEqual(commands, ['hold', 'release', 'hold', 'release', 'hold', 'release', 'hold', 'release', 'hold', 'release'])
+  assert.deepEqual(commands, ['hold', 'release', 'hold', 'release', 'hold', 'release'])
   unsubscribe()
 })
 

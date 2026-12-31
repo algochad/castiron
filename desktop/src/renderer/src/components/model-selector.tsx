@@ -524,7 +524,7 @@ function SessionModelSelector({ className, compact = false }: ModelSelectorProps
                   <span className="min-w-12 text-center font-medium" aria-live="polite">{displayedEffort}</span>
                 </div>
                 <button type="button" disabled={binding.locked || selecting} onClick={() => void handleSelect(highlightedModel)}
-                  className={clsx('flex h-7 shrink-0 items-center gap-1 rounded-lg bg-accent px-2 text-white hover:bg-accent-hover disabled:opacity-50', FOCUS_RING)}>
+                  className={clsx('flex h-7 shrink-0 items-center gap-1 rounded-lg bg-accent px-2 text-on-accent hover:bg-accent-hover disabled:opacity-50', FOCUS_RING)}>
                   {selecting ? <Loader2 size={13} className="motion-safe:animate-spin" /> : <Check size={13} aria-hidden />}
                   {t('common.confirm')}
                 </button>

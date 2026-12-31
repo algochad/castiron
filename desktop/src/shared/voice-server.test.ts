@@ -53,7 +53,7 @@ test('dictation is ready with an installed local model, or a ready server when t
   const catalog = [...listVoiceModels()]
   const model = catalog[0]
   const status: VoiceStatus = {
-    catalog, installed: [], selectedModel: model.id, selectedPrecision: 'int8', device: 'auto', restartRequired: false,
+    catalog, installed: [], selectedModel: model.id, selectedPrecision: 'int8', device: 'auto',
     transcriber: 'local', server: DEFAULT_VOICE_SERVER, serverKeySaved: false,
   }
   const installed = [{ id: model.id, precision: 'int8' as const, repo: model.repo, files: [], installedAt: '2026-01-01T00:00:00Z' }]

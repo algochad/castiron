@@ -152,7 +152,6 @@ export function SettingsPanel(): React.JSX.Element {
   const [galleryOpen, setGalleryOpen] = useState(false)
   const [uiFontFamily, setUiFontFamily] = useState(draft0.uiFontFamily ?? settings?.uiFontFamily ?? DEFAULT_SETTINGS.uiFontFamily)
   const [fontSize, setFontSize] = useState(draft0.fontSize ?? settings?.fontSize ?? DEFAULT_SETTINGS.fontSize)
-  const [terminalFontSize, setTerminalFontSize] = useState(draft0.terminalFontSize ?? settings?.terminalFontSize ?? DEFAULT_SETTINGS.terminalFontSize)
   const [codeEditorFontSize, setCodeEditorFontSize] = useState(draft0.codeEditorFontSize ?? settings?.codeEditorFontSize ?? DEFAULT_SETTINGS.codeEditorFontSize)
   const [chatWidth, setChatWidth] = useState(draft0.chatWidth ?? settings?.chatWidth ?? DEFAULT_SETTINGS.chatWidth)
   const [showThinking, setShowThinking] = useState(draft0.showThinking ?? settings?.showThinking ?? DEFAULT_SETTINGS.showThinking)
@@ -367,7 +366,6 @@ export function SettingsPanel(): React.JSX.Element {
     setSystemDarkTheme(draft.systemDarkTheme ?? settings.systemDarkTheme)
     setUiFontFamily(draft.uiFontFamily ?? settings.uiFontFamily)
     setFontSize(draft.fontSize ?? settings.fontSize)
-    setTerminalFontSize(draft.terminalFontSize ?? settings.terminalFontSize)
     setCodeEditorFontSize(draft.codeEditorFontSize ?? settings.codeEditorFontSize)
     setChatWidth(draft.chatWidth ?? settings.chatWidth)
     setShowThinking(draft.showThinking ?? settings.showThinking)
@@ -696,7 +694,6 @@ export function SettingsPanel(): React.JSX.Element {
       systemDarkTheme: DEFAULT_SETTINGS.systemDarkTheme,
       fontSize: DEFAULT_SETTINGS.fontSize,
       uiFontFamily: DEFAULT_SETTINGS.uiFontFamily,
-      terminalFontSize: DEFAULT_SETTINGS.terminalFontSize,
       codeEditorFontSize: DEFAULT_SETTINGS.codeEditorFontSize,
       chatWidth: DEFAULT_SETTINGS.chatWidth,
       showThinking: DEFAULT_SETTINGS.showThinking,
@@ -726,7 +723,6 @@ export function SettingsPanel(): React.JSX.Element {
     setSystemDarkTheme(defaults.systemDarkTheme!)
     setUiFontFamily(defaults.uiFontFamily!)
     setFontSize(defaults.fontSize!)
-    setTerminalFontSize(defaults.terminalFontSize!)
     setCodeEditorFontSize(defaults.codeEditorFontSize!)
     setChatWidth(defaults.chatWidth!)
     setShowThinking(defaults.showThinking!)
@@ -1002,21 +998,6 @@ export function SettingsPanel(): React.JSX.Element {
                 className="flex-1 accent-accent"
               />
               <span className="w-8 text-right text-sm text-muted">{fontSize}</span>
-            </div>
-          </SettingsRow>
-
-          <SettingsRow label={t('settings.terminalFontSize.label')} description={t('settings.terminalFontSize.description')}>
-            <div className="flex items-center gap-3">
-              <input
-                type="range"
-                min={10}
-                max={20}
-                value={terminalFontSize}
-                onChange={(e) => setTerminalFontSize(Number(e.target.value))}
-                {...saveOnRelease(() => setSettingsDraft({ terminalFontSize }))}
-                className="flex-1 accent-accent"
-              />
-              <span className="w-8 text-right text-sm text-muted">{terminalFontSize}</span>
             </div>
           </SettingsRow>
 
@@ -1349,7 +1330,7 @@ export function SettingsPanel(): React.JSX.Element {
                   setShowCouncilWarning(false)
                   void saveCouncil({ enabled: true })
                 }}
-                className="rounded-md bg-accent px-4 py-2 text-sm text-white hover:bg-accent-hover transition-colors"
+                className="rounded-md bg-accent px-4 py-2 text-sm text-on-accent hover:bg-accent-hover transition-colors"
               >
                 {t('settings.councilEnabled.confirmButton')}
               </button>
@@ -1463,8 +1444,8 @@ function Toggle({
       }`}
     >
       <span
-        className={`inline-block h-4 w-4 rounded-full bg-white transition-transform ${
-          checked ? 'translate-x-4' : 'translate-x-0'
+        className={`inline-block h-4 w-4 rounded-full transition-transform ${
+          checked ? 'translate-x-4 bg-on-accent' : 'translate-x-0 bg-primary'
         }`}
       />
     </button>

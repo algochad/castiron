@@ -31,6 +31,25 @@ test('seeds pass through, derived tokens are color-mix templates', () => {
   assert.match(vars['--color-surface-hover'], /^color-mix\(in oklab,/)
 })
 
+test('text on a filled token is legible: the theme background when it reads, else black or white', () => {
+  const lightAccent = resolveThemeVars({ ...base, seeds: { ...base.seeds, accent: '#d1ffb0' } })
+  assert.equal(lightAccent['--color-on-accent'], '#0a0a0a')
+  const darkAccent = resolveThemeVars({ ...base, seeds: { ...base.seeds, accent: '#1d4ed8' } })
+  assert.equal(darkAccent['--color-on-accent'], '#ffffff')
+  // A light theme keeps its own ink on a mid accent only when that ink reads.
+  const lightTheme = resolveThemeVars({
+    ...base,
+    kind: 'light',
+    seeds: { ...base.seeds, app: '#eff1f5', surface: '#e3e4e8', text: '#4c4f69', accent: '#1e66f5' },
+  })
+  assert.equal(lightTheme['--color-on-accent'], '#ffffff')
+  // An explicit override wins over the computation.
+  assert.equal(
+    resolveThemeVars({ ...base, overrides: { 'on-accent': '#ff00ff' } })['--color-on-accent'],
+    '#ff00ff',
+  )
+})
+
 test('overrides beat seeds and derivations', () => {
   const vars = resolveThemeVars({
     ...base,

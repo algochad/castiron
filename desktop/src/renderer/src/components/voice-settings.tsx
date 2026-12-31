@@ -204,9 +204,6 @@ export function VoiceSettings(): React.JSX.Element {
               ? t('settings.voice.runtimeCpu')
               : t('settings.voice.runtimeCpuNoGpu')}
         </p>
-        {status.restartRequired && (
-          <p className="text-xs text-accent">{t('settings.voice.restartRequired')}</p>
-        )}
       </div>
 
       {errorNote}

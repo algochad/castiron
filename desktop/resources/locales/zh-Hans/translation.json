@@ -68,7 +68,6 @@
       "unknownMimeType": "未知",
       "unsupportedImageType": "不支持的图片类型（{{mimeType}}）。请使用 PNG、JPEG、GIF 或 WebP。"
     },
-    "closeFileTree": "关闭文件树",
     "commandPopup": {
       "selectHint": "↑↓ 选择 · Enter/Tab 确认 · Esc 关闭"
     },
@@ -84,6 +83,10 @@
     "council": {
       "planWithCouncil": "使用委员会规划",
       "startEngineFirst": "请先启动 Pi/OMP 再使用委员会规划"
+    },
+    "dock": {
+      "closeAriaLabel": "",
+      "tabsAriaLabel": ""
     },
     "draftRecoveryFailed": "无法在此设备上读取或保存草稿。请在关闭前复制草稿。",
     "emptyState": {
@@ -794,7 +797,6 @@
       "alreadyAttached": "会话文件已绑定到活动运行时",
       "attachedToDifferentWorkspace": "会话已绑定到另一个工作区的运行时",
       "ompNoClone": "OMP 引擎不支持克隆会话",
-      "openInAnotherProcess": "此会话已在另一个代理进程中打开。请先在那里关闭它。",
       "openInAnotherWindow": "此会话已在另一个 Pi Desktop 窗口中打开。请先在那里关闭它。",
       "pathMustExist": "{{field}} 必须指向一个已存在的 Pi 会话文件",
       "projectMismatch": "会话所属项目与当前工作区不匹配",
@@ -1122,13 +1124,12 @@
     "openInEditor": "在编辑器中打开",
     "openWithSystem": "用系统应用打开",
     "refusal": {
-      "editorRunning": "此项目的终端中已打开一个编辑器。请先关闭它，然后重试。",
       "launchFailed": "编辑器未能启动。",
-      "noTerminalWorkspace": "请先打开一个项目。终端编辑器会在项目的终端面板中打开。",
       "notFound": "此文件或文件夹已不存在。",
       "outsideRoots": "此路径不在已打开的项目中。",
       "runnableFile": "此文件可作为程序运行，因此不会用系统应用打开。",
-      "systemOpenFailed": "系统无法打开此文件或文件夹。"
+      "systemOpenFailed": "系统无法打开此文件或文件夹。",
+      "ternUnavailable": ""
     },
     "refusalTitle": "无法打开",
     "showInExplorer": "在文件资源管理器中显示",
@@ -1240,6 +1241,12 @@
       "target": "目标：{{path}}",
       "title": "允许 {{tool}}？"
     }
+  },
+  "projectSwitcher": {
+    "dialogAriaLabel": "",
+    "triggerAriaLabel": "",
+    "triggerTitleNoProject": "",
+    "triggerTitleWithPath": ""
   },
   "quickChat": {
     "activeTasksCount_other": "{{count}} 个任务正在活跃执行中",
@@ -1761,10 +1768,6 @@
       "description": "每轮结束时，{{agent}} 可以建议最多三个后续步骤，例如缺少的测试或它无法检查的工作。点击某个步骤即可将其放入消息框。保存后新开始的会话生效。",
       "label": "建议后续步骤"
     },
-    "terminalFontSize": {
-      "description": "终端面板的字体大小",
-      "label": "终端字体大小"
-    },
     "theme": {
       "deleteConfirmMessage": "删除主题“{{themeName}}”？此操作无法撤销。",
       "deleteConfirmTitle": "删除主题",
@@ -1839,7 +1842,6 @@
         "int8": "CPU 版本（int8）"
       },
       "remove": "移除",
-      "restartRequired": "重启 Pi Desktop 以应用此更改。",
       "runOn": "运行设备",
       "runtimeCpu": "在处理器（CPU）上运行，使用每个模型的 CPU 版本。",
       "runtimeCpuNoGpu": "未找到可用的显卡，因此语音在处理器（CPU）上运行，使用每个模型的 CPU 版本。",
@@ -1882,13 +1884,19 @@
       "expandTitle": "展开已归档会话",
       "heading_other": "已归档（{{count}}）"
     },
+    "groups": {
+      "older": "",
+      "pinned": "",
+      "today": "",
+      "week": "",
+      "yesterday": ""
+    },
     "header": {
       "closeSidebar": "关闭侧边栏",
       "homeAriaLabel": "主页",
       "homeTitle": "主页（Esc 返回启动器）"
     },
     "nav": {
-      "activitySection": "活动",
       "chat": "聊天",
       "missionControl": "任务控制中心",
       "missionControlTitle": "所有后台会话和工作流",
@@ -1899,14 +1907,11 @@
       "timelineTitleWithProject": "{{project}} 的时间线",
       "workflows": "工作流",
       "workflowsTitleNoProject": "所有工作流运行（未打开项目）",
-      "workflowsTitleWithProject": "{{project}} 中的工作流运行",
-      "workspaceSection": "工作区"
+      "workflowsTitleWithProject": "{{project}} 中的工作流运行"
     },
     "newSessionButton": {
       "label": "新建会话",
-      "openProjectToBegin": "打开一个项目以开始",
       "shortcutKbd": "Ctrl N",
-      "startsIn": "在 {{project}} 中开始",
       "titleNoProject": "请先打开一个项目",
       "titleWithShortcut": "在此项目中开始新会话（Ctrl/Cmd+N）"
     },
@@ -1921,6 +1926,11 @@
       "headingWithProject": "{{project}} 中的最近会话",
       "startOneNow": "立即开始一个",
       "viewAll": "查看全部"
+    },
+    "search": {
+      "clearAriaLabel": "",
+      "noResults": "",
+      "placeholder": ""
     },
     "sessionNamePlaceholder": "会话名称",
     "sessionRow": {
@@ -2000,7 +2010,7 @@
     "hint": "从 SSH 配置中选择可信主机或输入地址。也可以粘贴 ssh 加别名。",
     "host": "SSH 别名或用户@主机",
     "installConnect": "安装并连接",
-    "installDetail": "将使用 npm 在 ~/.local/share/pi-desktop-ssh 中安装助手和 node-pty，不会开放端口。",
+    "installDetail": "将使用 npm 在 ~/.local/share/pi-desktop-ssh 中安装助手，不会开放端口。",
     "installPrompt": "要在 {{host}} 上安装或更新 Pi Desktop 助手吗？",
     "invalidFolder": "远程文件夹不存在或无法访问。",
     "lastProjects": "重新打开上次的项目",
@@ -2135,10 +2145,9 @@
     }
   },
   "statusBar": {
-    "compact": "压缩",
     "compactContextTitle": "压缩上下文 — 总结对话以释放空间",
-    "compacting": "压缩中…",
     "contextUsage": "上下文：{{tokens}} / {{contextWindow}} token",
+    "costTitle": "",
     "followUpQueued_other": "{{count}} 条追问待发送",
     "gitBranch": "Git 分支：{{branch}}",
     "hideTerminal": "隐藏终端",
@@ -2150,9 +2159,7 @@
     "showTerminal": "显示终端",
     "steerQueued_other": "{{count}} 条引导已排队",
     "streaming": "流式输出中",
-    "waitingOnPromptElsewhere": "{{agent}} 在另一个工作区有询问等待回应；切换过去作答",
-    "workflowCount_other": "{{count}} 个工作流",
-    "workflowsFallback": "工作流"
+    "waitingOnPromptElsewhere": "{{agent}} 在另一个工作区有询问等待回应；切换过去作答"
   },
   "store": {
     "confirm": {
@@ -2263,20 +2270,16 @@
     "taskPlaceholder": "修复失败的测试，解释根本原因，并准备更改以供审查…"
   },
   "terminal": {
-    "clearAriaLabel": "清空终端",
-    "clearTitle": "清空",
     "hideTitle": "隐藏终端（Shell 仍在运行）",
     "maximizeLabel": "最大化终端",
-    "restartHint": "按任意键启动新的 Shell",
+    "notInstalled": "",
     "restoreLabel": "还原终端",
-    "sendOutputToChat": "",
-    "sendSelectionToChat": "",
+    "retry": "",
     "sendToChatTitle": "",
-    "tabs": {
-      "editor": "编辑器",
-      "shell": "终端"
-    },
-    "title": "终端"
+    "starting": "",
+    "title": "终端",
+    "unavailable": "",
+    "workspaceFailed": ""
   },
   "themes": {
     "builtin": {
@@ -2421,6 +2424,9 @@
       "summaryNext_other": "创建了 {{count}} 个文件"
     }
   },
+  "topBar": {
+    "dockAriaLabel": ""
+  },
   "tray": {
     "show": "显示 Pi Desktop",
     "stillRunningBody": "窗口已隐藏到系统托盘。点击托盘图标可重新打开，或选择退出以关闭。",
@@ -2564,21 +2570,17 @@
     "exitFocusMode": "退出专注模式",
     "focusMode": "专注模式",
     "layout": "布局",
-    "projectTabs": "项目标签页",
     "sessionTabs": "会话标签页"
   },
   "workspaceTabs": {
     "closeSessionTab": "关闭会话标签页",
     "closeTabAriaLabel": "关闭 {{name}}",
-    "closeTools": "关闭工具",
     "newIsolatedTabAriaLabel": "新建隔离 Git 标签页",
     "newIsolatedTabTitle": "新建隔离 Git 标签页（需要 Git 项目）",
     "newLinkedTaskAriaLabel": "新建关联任务",
     "newLinkedTaskTitle": "新建跨多个仓库的关联任务",
     "newSessionAriaLabel": "在此项目中新建会话",
     "newSessionFallback": "新建会话",
-    "sessions": "会话",
-    "sessionTabTitleRenamable": "{{path}}\n\n双击重命名 · 右键查看操作",
-    "tools": "工具"
+    "sessionTabTitleRenamable": "{{path}}\n\n双击重命名 · 右键查看操作"
   }
 }

@@ -18,7 +18,7 @@ import { isolateText } from '../utils/text-direction'
 
 const FIELD = 'w-full rounded-md border border-border bg-app px-3 py-2 text-sm text-primary outline-none placeholder:text-faint focus:border-focus'
 const SECONDARY_BUTTON = 'rounded-md px-3 py-1.5 text-xs text-muted transition-colors hover:bg-surface-hover hover:text-primary disabled:opacity-50'
-const PRIMARY_BUTTON = 'flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50'
+const PRIMARY_BUTTON = 'flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-on-accent transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50'
 const MODES: readonly LinkedTaskMode[] = ['isolated', 'inPlace']
 
 /**

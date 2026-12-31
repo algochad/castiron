@@ -72,7 +72,6 @@ export const SSH_INSTALL_COMMAND = posixShellCommand(SSH_PATH + [
   'cd "$stage"',
   'tar xzf -',
   'npm ci --omit=dev --no-audit --no-fund --fetch-retries=1 >/dev/null',
-  'node -e \'require("node-pty")\'',
   `if [ -e "$dest" ]; then exec 9>>"$dest/${SSH_SESSION_LOCK}"; flock -n 9 || exit ${SSH_EXIT_BUSY}; ` +
     `old=$(mktemp -d "$base/.${SSH_HELPER_NAME}-old.XXXXXXXX"); mv -T -- "$dest" "$old/helper"; fi`,
   'mv -Tn -- "$stage" "$dest"',

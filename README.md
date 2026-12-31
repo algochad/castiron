@@ -81,11 +81,15 @@ The installer sets `theme.dark: castiron` and the terminal title prefix
 you set, are both left alone. The binary is the omp fork, so `castiron --version`
 reports `omp/19.8.6`.
 
-On Omarchy, CastIron follows the desktop's active theme instead: the installer
-adds an Omarchy template and theme-set hook that render the current
-`colors.toml` into the custom `omarchy-system` omp theme and select it for both
-theme slots. Switching with `omarchy theme set` updates CastIron's palette; a
-theme you picked inside CastIron is left alone.
+On Omarchy, CastIron follows the desktop's active theme instead (Tern too, the terminal CastIron Desktop embeds: the installer adds the web client of a Tern fork, `github.com/algochad/tern`, whose only change from upstream is the theme sync): the installer
+puts a generator (`~/.local/share/castiron/omarchy-theme.awk`) and a theme-set
+hook in place. The hook reads the active `colors.toml` and writes the custom
+`omarchy-system` omp theme, selected for both theme slots, and the welcome logo
+takes its gradient from that theme. A palette is a set of hues, not of legible
+pairs, so every colour is moved until it clears a WCAG contrast floor (4.5:1
+body text, 3.5:1 dim text and code comments, 3:1 borders); the result reads on
+light and dark themes alike. Switching with `omarchy theme set` updates
+CastIron's palette; a theme you picked inside CastIron is left alone.
 
 ## CastIron Desktop
 
@@ -108,10 +112,13 @@ That installs **CastIron Desktop** under `~/.local/lib/castiron-desktop`,
 with a `castiron-desktop` command and an application-menu launcher.
 
 On Omarchy, the desktop follows the active Omarchy theme like the CLI: it
-renders `~/.local/state/omarchy/current/theme/omp.json` (or `pi.json` /
-`colors.toml`) into the `Omarchy System` user theme, selects it on first launch
-when you have not chosen a theme, and updates live when `omarchy theme set`
-switches themes.
+reads `~/.local/state/omarchy/current/theme/colors.toml` (the rendered
+`omp.json` / `pi.json` only fill in what that file omits) into the
+`Omarchy System` user theme, selects it on first launch when you have not
+chosen a theme, and updates live when `omarchy theme set` switches themes.
+Text colours are lifted to the same WCAG floors as the CLI's, text on an
+accent or error fill uses the theme's own ink, and the logo repaints with the
+theme.
 
 ## The Nexum provider
 

@@ -10,7 +10,7 @@ beforeEach(() => {
   saved.clear()
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
     getItem: (key: string) => saved.get(key) ?? null,
-    setItem: (key: string, value: string) => saved.set(key, value),
+    setItem: (key: string, value: string) => { saved.set(key, value) },
   } })
 })
 
@@ -19,26 +19,30 @@ afterEach(() => {
   else Reflect.deleteProperty(globalThis, 'localStorage')
 })
 
-test('tab rows can be hidden and restored independently without reopening closed project tabs', () => {
+test('the sidebar and the session strip can be hidden and restored independently', () => {
   rememberHiddenProjectTabs(['closed'])
-  toggleWorkspaceLayout(readWorkspaceLayout(), 'projectTabsVisible')
-  assert.deepEqual(readWorkspaceLayout(), {
-    sidebarOpen: true, projectTabsVisible: false, sessionTabsVisible: true, focusMode: false,
-  })
   toggleWorkspaceLayout(readWorkspaceLayout(), 'sessionTabsVisible')
+  assert.deepEqual(readWorkspaceLayout(), {
+    sidebarOpen: true, sessionTabsVisible: false, focusMode: false,
+  })
   toggleWorkspaceLayout(readWorkspaceLayout(), 'sidebarOpen')
   assert.deepEqual(readWorkspaceLayout(), {
-    sidebarOpen: false, projectTabsVisible: false, sessionTabsVisible: false, focusMode: false,
+    sidebarOpen: false, sessionTabsVisible: false, focusMode: false,
   })
-  toggleWorkspaceLayout(readWorkspaceLayout(), 'projectTabsVisible')
+  toggleWorkspaceLayout(readWorkspaceLayout(), 'sessionTabsVisible')
   assert.deepEqual(readWorkspaceLayout(), {
-    sidebarOpen: false, projectTabsVisible: true, sessionTabsVisible: false, focusMode: false,
+    sidebarOpen: false, sessionTabsVisible: true, focusMode: false,
+  })
+  // A layout saved before the project tabs row was replaced still loads.
+  saved.set(WORKSPACE_LAYOUT_STORAGE_KEY, JSON.stringify({ sidebarOpen: false, projectTabsVisible: false }))
+  assert.deepEqual(readWorkspaceLayout(), {
+    sidebarOpen: false, sessionTabsVisible: true, focusMode: false,
   })
   assert.deepEqual(readHiddenProjectTabs(), ['closed'])
 })
 
 test('leaving focus after a reload restores a mixed layout, including a previously closed sidebar', () => {
-  const normal = { sidebarOpen: false, projectTabsVisible: true, sessionTabsVisible: false, focusMode: false }
+  const normal = { sidebarOpen: false, sessionTabsVisible: false, focusMode: false }
   toggleWorkspaceLayout(normal, 'focusMode')
   assert.equal(readWorkspaceLayout().focusMode, true)
   assert.deepEqual(toggleWorkspaceLayout(readWorkspaceLayout(), 'focusMode'), normal)
@@ -47,16 +51,16 @@ test('leaving focus after a reload restores a mixed layout, including a previous
 
 test('the first sidebar toggle in focus opens it regardless of its previous state', () => {
   for (const sidebarOpen of [true, false]) {
-    const focused = { sidebarOpen, projectTabsVisible: false, sessionTabsVisible: true, focusMode: true }
+    const focused = { sidebarOpen, sessionTabsVisible: true, focusMode: true }
     const opened = toggleWorkspaceLayout(focused, 'sidebarOpen')
-    assert.deepEqual(opened, { sidebarOpen: true, projectTabsVisible: false, sessionTabsVisible: true, focusMode: false })
+    assert.deepEqual(opened, { sidebarOpen: true, sessionTabsVisible: true, focusMode: false })
     assert.equal(toggleWorkspaceLayout(opened, 'sidebarOpen').sidebarOpen, false)
   }
 })
 
 test('damaged or blocked storage cannot strand the window in focus or prevent restoration', () => {
-  const normal = { sidebarOpen: true, projectTabsVisible: true, sessionTabsVisible: true, focusMode: false }
-  for (const value of ['{', 'null', '{"sidebarOpen":0,"projectTabsVisible":"false","focusMode":"true"}']) {
+  const normal = { sidebarOpen: true, sessionTabsVisible: true, focusMode: false }
+  for (const value of ['{', 'null', '{"sidebarOpen":0,"sessionTabsVisible":"false","focusMode":"true"}']) {
     saved.set(WORKSPACE_LAYOUT_STORAGE_KEY, value)
     assert.deepEqual(readWorkspaceLayout(), normal)
   }

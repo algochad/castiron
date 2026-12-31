@@ -7,6 +7,7 @@ import { configureGuiDataDir, getGuiDataDir } from '../app-data-paths'
 import { configureSessionClaims, SESSION_CLAIMS_DIR_NAME } from '../session-claims'
 import { WorkspaceManager } from '../workspace-manager'
 import { registerIpcHandlers, loadAppSettings, type IpcRegistration } from '../ipc-handlers'
+import { NO_TERN_HOST } from '../tern-service'
 import { applyOmpLaunchArgs } from '../ipc/settings'
 import { setPiExecutableOverride } from '../pi-rpc-manager'
 import { setRoleDefaults } from '../agent-roles'
@@ -38,7 +39,7 @@ async function start(folder: string | null): Promise<void> {
   setRoleDefaults(settings.ompModelRoles)
   applyLanguageSetting(settings.language)
   // A headless host has no window to show; activation still reaches the remote renderer through its broadcast.
-  registration = registerIpcHandlers(manager, { getWindow: () => peer as unknown as BrowserWindow, showWindow: () => {} })
+  registration = registerIpcHandlers(manager, { getWindow: () => peer as unknown as BrowserWindow, showWindow: () => {} }, '', NO_TERN_HOST)
 }
 
 async function openableFolder(folder: string): Promise<string> {
@@ -52,7 +53,7 @@ async function stop(): Promise<void> {
   if (closing) return
   closing = true
   app.emit('will-quit')
-  registration?.terminals.stopAll()
+  registration?.tern.stop()
   await manager.stopAll()
   process.exit(0)
 }

@@ -4,13 +4,14 @@ import { useAppStore } from '../store'
 import { openPathRefusalPrompt } from './open-path-refusal'
 
 /**
- * Run an open-path action. A terminal editor shows its editor tab; a refusal
- * shows its reason and, when there is one, offers the action that still works.
+ * Run an open-path action. A terminal editor opened a Tern tab, so the
+ * terminal panel shows it; a refusal shows its reason and, when there is one,
+ * offers the action that still works.
  */
 export async function runOpenPath(request: OpenPathRequest): Promise<void> {
   const result = await window.piDesktop.system.openPath(request)
-  const { showEditorTerminal, requestConfirm } = useAppStore.getState()
-  if (result.editorTerminalWorkspaceId) showEditorTerminal(result.editorTerminalWorkspaceId)
+  const { openTerminal, requestConfirm } = useAppStore.getState()
+  if (result.ok && result.showTerminal) openTerminal()
   if (result.ok) return
   const { message, followUp } = openPathRefusalPrompt(result.refusal, t)
   const confirmed = await requestConfirm({

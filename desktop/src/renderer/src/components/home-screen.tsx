@@ -17,7 +17,7 @@ import {
   Boxes,
 } from 'lucide-react'
 import { useAppStore } from '../store'
-import piLogo from '../assets/pi-logo.svg'
+import { CastIronLogo } from './castiron-logo'
 import { formatGitStatus } from './review-rail'
 import { StatsPanel } from './stats-panel'
 import { GitMissingBanner } from './git-missing-banner'
@@ -353,7 +353,7 @@ function HomeScreenInfo(): React.JSX.Element {
         <GitMissingBanner placement="home" />
 
         <div className="mb-6 flex flex-col items-center text-center">
-          <img src={piLogo} alt={PI_DESKTOP_PRODUCT_NAME} className="h-16 w-16" />
+          <CastIronLogo className="h-16 w-16" label={PI_DESKTOP_PRODUCT_NAME} />
           <h1 className="mt-4 text-2xl font-semibold text-primary">{PI_DESKTOP_PRODUCT_NAME}</h1>
           <p className="mt-1 text-sm text-dim">{t('home.subtitle')}</p>
           <SshConnect variant="home" />

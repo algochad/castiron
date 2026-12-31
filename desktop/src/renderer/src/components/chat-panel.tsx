@@ -37,6 +37,7 @@ import { ImageViewer } from './image-viewer'
 import { DiffViewer } from './diff-viewer'
 import { SubagentPanel } from './subagent-panel'
 import { BrowserPane } from './browser-pane'
+import { ChatDockTabs } from './chat-dock-tabs'
 import { TerminalPanel } from './terminal'
 import { isFileWatchDemanded, useChatScroll, useChatVisible, useChatWidth, visibleSessionPath } from '../hooks'
 import { messageColumnClass } from '../utils/chat-width'
@@ -45,8 +46,8 @@ import { resendPrompt } from '../utils/compose-prompt'
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { clsx } from 'clsx'
-import piLogo from '../assets/pi-logo.svg'
-import { X, ChevronDown, Loader2 } from 'lucide-react'
+import { CastIronLogo } from './castiron-logo'
+import { ChevronDown, Loader2 } from 'lucide-react'
 import { latestPromptDirection } from '../utils/text-direction'
 import { pathsEqual } from '../../../shared/path-compare'
 import {
@@ -254,9 +255,13 @@ export function ChatPanel(): React.JSX.Element {
 
   const sidePanelPane = showSidePanel ? (
     <div
-      className={clsx('relative flex bg-app', sidePanelStacked ? 'border-t border-border' : 'border-l border-border')}
+      className={clsx('relative flex flex-col bg-app', sidePanelStacked ? 'border-t border-border' : 'border-l border-border')}
       style={{ gridArea: PANE_GRID_AREA.sidePanel, width: sidePanelStacked ? undefined : sidePanelContentWidth }}
     >
+      {/* A preview alone has no tool tab to switch back from, so the tabs only
+          show while a tool owns the panel. */}
+      {sidePanel !== null && <ChatDockTabs />}
+      <div className="relative flex min-h-0 flex-1 overflow-hidden">
       {!sidePanelStacked && (
         <ResizeHandle
           onResize={(delta) => {
@@ -332,15 +337,7 @@ export function ChatPanel(): React.JSX.Element {
           </div>
         )}
       </div>
-      {showFileTreeOnly && (
-        <button
-          onClick={() => setSidePanel(null)}
-          className="absolute top-1 right-1 z-10 flex h-6 w-6 items-center justify-center rounded text-faint hover:text-muted"
-          title={t('chat.closeFileTree')}
-        >
-          <X size={12} />
-        </button>
-      )}
+      </div>
     </div>
   ) : null
 
@@ -376,11 +373,7 @@ export function ChatPanel(): React.JSX.Element {
               const centeredLead = (
                 <>
                   <div className="mb-8 text-center">
-                    <img
-                      src={piLogo}
-                      alt={PI_DESKTOP_PRODUCT_NAME}
-                      className="mx-auto mb-4 block h-14 w-14"
-                    />
+                    <CastIronLogo className="mx-auto mb-4 block h-14 w-14" label={PI_DESKTOP_PRODUCT_NAME} />
                     <h2 className="text-2xl font-semibold text-primary">
                       {t('chat.emptyState.title', { agent: engineLabel })}
                     </h2>
@@ -422,12 +415,12 @@ export function ChatPanel(): React.JSX.Element {
                   </div>
                   {reattachedMidTurn && (
                     <div className={clsx('pointer-events-auto mx-auto mb-2 w-full px-4', messageColumn)}>
-                      <div className="flex items-center gap-2.5 rounded-md bg-accent px-4 py-2.5 text-sm text-white shadow-lg shadow-black/30">
+                      <div className="flex items-center gap-2.5 rounded-md bg-accent px-4 py-2.5 text-sm text-on-accent shadow-lg shadow-black/30">
                         <Loader2 size={16} className="shrink-0 animate-spin" />
                         <span className="shrink-0 font-medium">
                           {t('chat.reattached.stillWorking', { agent: engineLabel })}
                         </span>
-                        <span className="min-w-0 flex-1 truncate text-white/80">
+                        <span className="min-w-0 flex-1 truncate text-on-accent/80">
                           {t('chat.reattached.responseWillAppear')}
                         </span>
                       </div>

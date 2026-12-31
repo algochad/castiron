@@ -8,7 +8,6 @@ import {
 } from '../shared/editors'
 import { buildEditorArgs, toDetectedEditor, type EditorInstall } from './editor-detection'
 import { isRunnableTarget, resolveOpenPathTarget, type PathFacts } from './open-path-policy'
-import type { TerminalProgram } from './terminal-program'
 
 /** Every effect the path opener has, injected so its rules test without Electron. */
 export interface PathOpenerDeps {
@@ -26,16 +25,16 @@ export interface PathOpenerDeps {
   forgetInstalls(): void
   /** Start a GUI editor detached; false when it did not start. */
   launch(executable: string, args: string[], cwd: string): Promise<boolean>
-  activeWorkspaceId(): string | null
-  isEditorTerminalRunning(workspaceId: string): boolean
-  prepareEditorTerminal(workspaceId: string, program: TerminalProgram): void
-  terminalProgram(executable: string, args: string[]): TerminalProgram
+  /** The active workspace: its Tern session and its folder, where a terminal editor's tab opens. */
+  activeWorkspace(): { name: string; path: string } | null
+  /** Open `executable` with `args` in a Tern tab of `sessionName`; false when Tern cannot. */
+  openInTern(sessionName: string, dir: string, executable: string, args: string[]): Promise<boolean>
   /** Open with the system app; false when the system could not open it. */
   openWithSystem(path: string): Promise<boolean>
   reveal(path: string): void
 }
 
-const OPENED: OpenPathResult = { ok: true, editorTerminalWorkspaceId: null }
+const OPENED: OpenPathResult = { ok: true, showTerminal: false }
 
 function refused(refusal: OpenPathRefusal): OpenPathResult {
   return { ok: false, refusal }
@@ -50,19 +49,18 @@ export function createPathOpener(deps: PathOpenerDeps): (request: OpenPathReques
     return (await deps.openWithSystem(target)) ? OPENED : refused('system-open-failed')
   }
 
-  function openInTerminalEditor(install: EditorInstall, args: string[]): OpenPathResult {
-    const workspaceId = deps.activeWorkspaceId()
-    if (workspaceId === null) return refused('no-terminal-workspace')
-    if (deps.isEditorTerminalRunning(workspaceId)) {
-      return { ok: false, refusal: 'editor-running', editorTerminalWorkspaceId: workspaceId }
-    }
-    deps.prepareEditorTerminal(workspaceId, deps.terminalProgram(install.executable, args))
-    return { ok: true, editorTerminalWorkspaceId: workspaceId }
+  async function openInTerminalEditor(install: EditorInstall, args: string[], target: string, facts: PathFacts): Promise<OpenPathResult> {
+    const workspace = deps.activeWorkspace()
+    const dir = workspace?.path ?? (facts.isFile ? dirname(target) : target)
+    const sessionName = workspace?.name ?? (facts.isFile ? dirname(target) : target).split(/[\\/]/).filter(Boolean).pop() ?? 'editor'
+    return (await deps.openInTern(sessionName, dir, install.executable, args))
+      ? { ok: true, showTerminal: true }
+      : refused('tern-unavailable')
   }
 
   async function openInEditor(install: EditorInstall, target: string, facts: PathFacts, line: number | null): Promise<OpenPathResult> {
     const args = buildEditorArgs(install.editor.lineStyle, target, facts.isFile ? line : null)
-    if (install.editor.inTerminal) return openInTerminalEditor(install, args)
+    if (install.editor.inTerminal) return openInTerminalEditor(install, args, target, facts)
     const cwd = facts.isFile ? dirname(target) : target
     if (await deps.launch(install.executable, args, cwd)) return OPENED
     deps.forgetInstalls()

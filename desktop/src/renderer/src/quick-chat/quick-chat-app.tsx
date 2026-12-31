@@ -25,7 +25,7 @@ import { examplePrompts } from '../components/example-prompts'
 import { messageColumnClass } from '../utils/chat-width'
 import { agentEngineLabel } from '../../../shared/agent-engine-label'
 import { PI_DESKTOP_PRODUCT_NAME } from '../../../shared/product-name'
-import piLogo from '../assets/pi-logo.svg'
+import { CastIronLogo } from '../components/castiron-logo'
 import { boundStatus, quickChatKeyAction, selectedTarget, targetOptions, withoutRuntimes, targetStatusLabel, transcriptMessages } from './presentation'
 import './quick-chat.css'
 import { latestPromptDirection } from '../utils/text-direction'
@@ -368,7 +368,7 @@ export function QuickChatApp({ api = window.piQuickChat, pane }: { api?: QuickCh
           {/* A new task in a pane looks like the main chat's empty session: centered prompt, composer, project picker. */}
           {paneNewTask && <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto pb-10">
             <div className="mb-8 px-4 text-center">
-              <img src={piLogo} alt={PI_DESKTOP_PRODUCT_NAME} className="mx-auto mb-4 block h-14 w-14" />
+              <CastIronLogo className="mx-auto mb-4 block h-14 w-14" label={PI_DESKTOP_PRODUCT_NAME} />
               <h2 className="text-2xl font-semibold text-primary">{t('chat.emptyState.title', { agent: agentLabel })}</h2>
               <p className="mt-1 text-sm text-dim">{t('chat.emptyState.pickProject')}</p>
             </div>

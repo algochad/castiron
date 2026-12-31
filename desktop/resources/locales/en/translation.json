@@ -68,7 +68,6 @@
       "unknownMimeType": "unknown",
       "unsupportedImageType": "Unsupported image type ({{mimeType}}). Use PNG, JPEG, GIF, or WebP."
     },
-    "closeFileTree": "Close file tree",
     "commandPopup": {
       "selectHint": "↑↓ navigate · Enter/Tab select · Esc close"
     },
@@ -84,6 +83,10 @@
     "council": {
       "planWithCouncil": "Plan with Council",
       "startEngineFirst": "Start Pi/OMP before planning with Council"
+    },
+    "dock": {
+      "closeAriaLabel": "Close panel",
+      "tabsAriaLabel": "Chat tools"
     },
     "draftRecoveryFailed": "Could not read or save this draft on this device. Copy it before closing.",
     "emptyState": {
@@ -118,7 +121,7 @@
       "context": {
         "diff": "Attach unstaged git diff",
         "staged": "Attach staged git diff",
-        "terminal": "Attach terminal selection or recent output"
+        "terminal": "Attach recent terminal output"
       },
       "empty": {
         "diff": "No unstaged git changes to attach",
@@ -811,7 +814,6 @@
       "alreadyAttached": "Session file is already attached to a live runtime",
       "attachedToDifferentWorkspace": "Session is already attached to a different workspace runtime",
       "ompNoClone": "The OMP engine does not support cloning a session",
-      "openInAnotherProcess": "This session is open in another agent process. Close it there first.",
       "openInAnotherWindow": "This session is open in another Pi Desktop window. Close it there first.",
       "pathMustExist": "{{field}} must point to an existing Pi session file",
       "projectMismatch": "Session project does not match the active workspace",
@@ -1142,13 +1144,12 @@
     "openInEditor": "Open in Editor",
     "openWithSystem": "Open with System App",
     "refusal": {
-      "editorRunning": "An editor is already open in this project's terminal. Close it, then try again.",
       "launchFailed": "The editor did not start.",
-      "noTerminalWorkspace": "Open a project first. Terminal editors open in the project's terminal panel.",
       "notFound": "This file or folder no longer exists.",
       "outsideRoots": "This path is outside the open projects.",
       "runnableFile": "This file can run as a program, so it is not opened with the system app.",
-      "systemOpenFailed": "The system could not open this file or folder."
+      "systemOpenFailed": "The system could not open this file or folder.",
+      "ternUnavailable": "Tern is not available, so the terminal editor did not open."
     },
     "refusalTitle": "Could not open",
     "showInExplorer": "Show in File Explorer",
@@ -1261,6 +1262,12 @@
       "target": "Target: {{path}}",
       "title": "Allow {{tool}}?"
     }
+  },
+  "projectSwitcher": {
+    "dialogAriaLabel": "Projects",
+    "triggerAriaLabel": "Switch project",
+    "triggerTitleNoProject": "Open a project",
+    "triggerTitleWithPath": "Switch project — {{path}}"
   },
   "quickChat": {
     "activeTasksCount_one": "{{count}} active task running",
@@ -1561,20 +1568,20 @@
       "reset": "Reset to Defaults",
       "saved": "Saved!"
     },
-  "agentInstallation": {
-    "appliesToNewSessions": "This change applies to new sessions. Open sessions keep the engine they started with.",
-    "autoDetectOption": "Auto-detect (Pi first, then CastIron / OMP)",
-    "chooseExecutableTitle": "Choose executable or install directory",
-    "customPathOption": "Custom path…",
-    "description": "Auto-detect CastIron, OMP and Pi, choose an installed engine, or use a custom executable/path.",
-    "detectedCount_one": "{{count}} installed engine detected",
-    "detectedCount_other": "{{count}} installed engines detected",
-    "engineAriaLabel": "Agent engine",
-    "engineAutoOption": "Auto",
-    "installedOption": "{{engine}} — {{path}}",
-    "label": "Agent Installation",
-    "noneDetected": "No CastIron, OMP or Pi installation detected yet",
-    "ompNotFoundOption": "OMP (not found)",
+    "agentInstallation": {
+      "appliesToNewSessions": "This change applies to new sessions. Open sessions keep the engine they started with.",
+      "autoDetectOption": "Auto-detect (Pi first, then CastIron / OMP)",
+      "chooseExecutableTitle": "Choose executable or install directory",
+      "customPathOption": "Custom path…",
+      "description": "Auto-detect CastIron, OMP and Pi, choose an installed engine, or use a custom executable/path.",
+      "detectedCount_one": "{{count}} installed engine detected",
+      "detectedCount_other": "{{count}} installed engines detected",
+      "engineAriaLabel": "Agent engine",
+      "engineAutoOption": "Auto",
+      "installedOption": "{{engine}} — {{path}}",
+      "label": "Agent Installation",
+      "noneDetected": "No CastIron, OMP or Pi installation detected yet",
+      "ompNotFoundOption": "OMP (not found)",
       "pathPlaceholder": "Path to executable, cli.js, or install directory",
       "rescanTitle": "Rescan installed agents",
       "scanningStatus": "Scanning common install locations and PATH…",
@@ -1797,10 +1804,6 @@
       "description": "At the end of a turn, {{agent}} can suggest up to three next steps, such as missing tests or work it could not check. Click a step to put it in the message box. Applies to sessions that start after you save.",
       "label": "Suggest Next Steps"
     },
-    "terminalFontSize": {
-      "description": "Font size for the terminal panel",
-      "label": "Terminal Font Size"
-    },
     "theme": {
       "deleteConfirmMessage": "Delete theme \"{{themeName}}\"? This cannot be undone.",
       "deleteConfirmTitle": "Delete theme",
@@ -1875,7 +1878,6 @@
         "int8": "CPU version (int8)"
       },
       "remove": "Remove",
-      "restartRequired": "Restart Pi Desktop to apply this change.",
       "runOn": "Run on",
       "runtimeCpu": "Runs on the processor (CPU) with the CPU version of each model.",
       "runtimeCpuNoGpu": "No usable graphics card found, so voice runs on the processor (CPU) with the CPU version of each model.",
@@ -1919,13 +1921,19 @@
       "heading_one": "Archived ({{count}})",
       "heading_other": "Archived ({{count}})"
     },
+    "groups": {
+      "older": "Older",
+      "pinned": "Pinned",
+      "today": "Today",
+      "week": "Previous 7 days",
+      "yesterday": "Yesterday"
+    },
     "header": {
       "closeSidebar": "Close sidebar",
       "homeAriaLabel": "Home",
       "homeTitle": "Home (Esc to launcher)"
     },
     "nav": {
-      "activitySection": "Activity",
       "chat": "Chat",
       "missionControl": "Mission Control",
       "missionControlTitle": "All background sessions and workflows",
@@ -1936,14 +1944,11 @@
       "timelineTitleWithProject": "Timeline for {{project}}",
       "workflows": "Workflows",
       "workflowsTitleNoProject": "All workflow runs (no project open)",
-      "workflowsTitleWithProject": "Workflow runs in {{project}}",
-      "workspaceSection": "Workspace"
+      "workflowsTitleWithProject": "Workflow runs in {{project}}"
     },
     "newSessionButton": {
       "label": "New session",
-      "openProjectToBegin": "Open a project to begin",
       "shortcutKbd": "Ctrl N",
-      "startsIn": "Starts in {{project}}",
       "titleNoProject": "Open a project first",
       "titleWithShortcut": "Start a new session in this project (Ctrl/Cmd+N)"
     },
@@ -1958,6 +1963,11 @@
       "headingWithProject": "Recent in {{project}}",
       "startOneNow": "Start one now",
       "viewAll": "View all"
+    },
+    "search": {
+      "clearAriaLabel": "Clear search",
+      "noResults": "No sessions match your search.",
+      "placeholder": "Search sessions"
     },
     "sessionNamePlaceholder": "Session name",
     "sessionRow": {
@@ -2037,7 +2047,7 @@
     "hint": "Choose a trusted host from your SSH config or enter a destination. You can paste ssh followed by the alias.",
     "host": "SSH alias or user@host",
     "installConnect": "Install and connect",
-    "installDetail": "This installs the helper and node-pty under ~/.local/share/pi-desktop-ssh using npm. No port is opened.",
+    "installDetail": "This installs the helper under ~/.local/share/pi-desktop-ssh using npm. No port is opened.",
     "installPrompt": "Install or update the Pi Desktop helper on {{host}}?",
     "invalidFolder": "The remote folder does not exist or is not accessible.",
     "lastProjects": "Reopen the projects from last time",
@@ -2178,10 +2188,9 @@
     }
   },
   "statusBar": {
-    "compact": "compact",
     "compactContextTitle": "Compact context — summarize the conversation to free up space",
-    "compacting": "compacting…",
     "contextUsage": "Context: {{tokens}} / {{contextWindow}} tokens",
+    "costTitle": "Session cost",
     "followUpQueued_one": "{{count}} follow-up queued",
     "followUpQueued_other": "{{count}} follow-up queued",
     "gitBranch": "Git branch: {{branch}}",
@@ -2195,10 +2204,7 @@
     "steerQueued_one": "{{count}} steer queued",
     "steerQueued_other": "{{count}} steer queued",
     "streaming": "streaming",
-    "waitingOnPromptElsewhere": "{{agent}} is waiting on a prompt in another workspace; switch to it to answer",
-    "workflowCount_one": "{{count}} workflow",
-    "workflowCount_other": "{{count}} workflows",
-    "workflowsFallback": "workflows"
+    "waitingOnPromptElsewhere": "{{agent}} is waiting on a prompt in another workspace; switch to it to answer"
   },
   "store": {
     "confirm": {
@@ -2311,20 +2317,16 @@
     "taskPlaceholder": "Fix the failing tests, explain the root cause, and prepare the changes for review…"
   },
   "terminal": {
-    "clearAriaLabel": "Clear terminal",
-    "clearTitle": "Clear",
-    "hideTitle": "Hide terminal (the shell keeps running)",
+    "hideTitle": "Hide terminal (Tern keeps it running)",
     "maximizeLabel": "Maximize terminal",
-    "restartHint": "Press any key to start a new shell",
+    "notInstalled": "Tern is not installed. Install it, then try again.",
     "restoreLabel": "Restore terminal",
-    "sendOutputToChat": "Send recent output to chat",
-    "sendSelectionToChat": "Send selection to chat",
-    "sendToChatTitle": "Send selection or recent output to chat",
-    "tabs": {
-      "editor": "Editor",
-      "shell": "Terminal"
-    },
-    "title": "Terminal"
+    "retry": "Try again",
+    "sendToChatTitle": "Send recent output to chat",
+    "starting": "Starting Tern…",
+    "title": "Terminal",
+    "unavailable": "The terminal is not available in an SSH workspace.",
+    "workspaceFailed": "Could not open this project’s terminal"
   },
   "themes": {
     "builtin": {
@@ -2486,6 +2488,9 @@
       "summaryNext_other": "created {{count}} files"
     }
   },
+  "topBar": {
+    "dockAriaLabel": "Chat tools"
+  },
   "tray": {
     "show": "Show Pi Desktop",
     "stillRunningBody": "The window was hidden to the system tray. Click the tray icon to reopen it, or use Quit to exit.",
@@ -2638,21 +2643,17 @@
     "exitFocusMode": "Exit focus mode",
     "focusMode": "Focus mode",
     "layout": "Layout",
-    "projectTabs": "Project tabs",
     "sessionTabs": "Session tabs"
   },
   "workspaceTabs": {
     "closeSessionTab": "Close session tab",
     "closeTabAriaLabel": "Close {{name}}",
-    "closeTools": "Close tools",
     "newIsolatedTabAriaLabel": "New isolated Git tab",
     "newIsolatedTabTitle": "New isolated Git tab (requires a Git project)",
     "newLinkedTaskAriaLabel": "New linked task",
     "newLinkedTaskTitle": "New linked task across several repositories",
     "newSessionAriaLabel": "New session in this project",
     "newSessionFallback": "New session",
-    "sessions": "Sessions",
-    "sessionTabTitleRenamable": "{{path}}\n\nDouble-click to rename · right-click for actions",
-    "tools": "Tools"
+    "sessionTabTitleRenamable": "{{path}}\n\nDouble-click to rename · right-click for actions"
   }
 }

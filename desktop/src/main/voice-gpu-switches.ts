@@ -10,7 +10,11 @@ interface CommandLine {
   appendSwitch(name: string, value?: string): void
 }
 
-let switchesApplied = false
+/** WebGPU for voice dictation and for Tern's web client, with the Vulkan feature it needs on Linux. */
+function applyWebGpuSwitches(commandLine: CommandLine): void {
+  commandLine.appendSwitch(ENABLE_UNSAFE_WEBGPU_SWITCH)
+  commandLine.appendSwitch(ENABLE_FEATURES_SWITCH, VULKAN_FEATURE)
+}
 
 /**
  * The saved voice device, read synchronously: Chromium switches must be set
@@ -32,13 +36,14 @@ export function readVoiceDeviceSync(settingsPath: string): VoiceDevice {
  * the user picked the CPU. Call once, before the app is ready.
  */
 export function applyVoiceGpuSwitches(commandLine: CommandLine, platform: string, device: VoiceDevice): void {
-  switchesApplied = needsLinuxGpuSwitches(platform, device)
-  if (!switchesApplied) return
-  commandLine.appendSwitch(ENABLE_UNSAFE_WEBGPU_SWITCH)
-  commandLine.appendSwitch(ENABLE_FEATURES_SWITCH, VULKAN_FEATURE)
+  if (needsLinuxGpuSwitches(platform, device)) applyWebGpuSwitches(commandLine)
 }
 
-/** True when `device` needs other startup switches than this run started with. */
-export function voiceGpuRestartRequired(platform: string, device: VoiceDevice): boolean {
-  return needsLinuxGpuSwitches(platform, device) !== switchesApplied
+/**
+ * Turn on WebGPU for Tern's web client on Linux, whatever the voice device is:
+ * the terminal panel is always there, and its client draws on WebGPU. Call once,
+ * before the app is ready.
+ */
+export function applyTernGpuSwitches(commandLine: CommandLine, platform: string): void {
+  if (platform === 'linux') applyWebGpuSwitches(commandLine)
 }

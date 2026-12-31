@@ -18,7 +18,7 @@ const source = ts.createSourceFile(
 const lifecycle = source.statements.filter((node) => {
   if (ts.isVariableStatement(node)) {
     return node.declarationList.declarations.some((declaration) =>
-      ['isQuitting', 'shutdownPending', 'shutdownComplete'].includes(declaration.name.getText(source)))
+      ['isQuitting', 'shutdownPending', 'shutdownComplete', 'stopOmarchyThemeWatcher'].includes(declaration.name.getText(source)))
   }
   if (ts.isFunctionDeclaration(node)) return node.name?.text === 'showMainWindow'
   if (!ts.isExpressionStatement(node) || !ts.isCallExpression(node.expression)) return false
@@ -67,7 +67,7 @@ function setup(stopAll?: () => Promise<void>) {
     createMainWindow: () => { calls.push('create-window') },
     councilRuns: { cancelAll: () => { calls.push('cancel-council') } },
     workspaceManager: { stopAll: stopAll ?? (() => { calls.push('stop-all'); return pending }) },
-    ipcRegistration: { terminals: { stopAll: () => { calls.push('stop-terminals') } } },
+    ipcRegistration: { tern: { stop: () => { calls.push('stop-tern') } } },
     editorGuard,
     confirmEditorDiscard: async () => { calls.push('confirm'); return discard },
     destroyQuickChatWindow: () => { calls.push('destroy-quick-chat') },
@@ -109,7 +109,7 @@ test('one native macOS quit exits even when shutdown resolves immediately', {
       const workspaceManager = {
         stopAll: () => { calls.push('stop-all'); }
       };
-      const ipcRegistration = { terminals: { stopAll: () => calls.push('stop-terminals') } };
+      const ipcRegistration = { tern: { stop: () => calls.push('stop-tern') } };
       const destroyTray = () => calls.push('destroy-tray');
       const activityStatsStore = { flushSync: () => calls.push('flush-stats') };
       const appLog = {
@@ -121,7 +121,7 @@ test('one native macOS quit exits even when shutdown resolves immediately', {
       ${ts.transpile(lifecycle, { target: ts.ScriptTarget.ES2022 })}
       app.on('quit', () => {
         assert.deepEqual(calls, [
-          'destroy-quick-chat', 'close-renderer', 'cancel-council', 'stop-all', 'destroy-tray', 'flush-stats', 'flush-log', 'stop-terminals', 'cleanup-temp'
+          'destroy-quick-chat', 'close-renderer', 'cancel-council', 'stop-all', 'destroy-tray', 'flush-stats', 'flush-log', 'stop-tern', 'cleanup-temp'
         ]);
         process.stdout.write('quit-complete');
       });
@@ -160,7 +160,7 @@ test('a single quit closes the renderer, drains pending writes and exits', { tim
   await state.exit
   assert.equal(state.exited(), true, 'no second user quit should be needed')
   assert.deepEqual(state.calls, [
-    'destroy-quick-chat', 'close-renderer', 'cancel-council', 'stop-all', 'destroy-tray', 'release-shortcuts', 'flush-stats', 'flush-log', 'stop-terminals', 'cleanup-temp',
+    'destroy-quick-chat', 'close-renderer', 'cancel-council', 'stop-all', 'destroy-tray', 'release-shortcuts', 'flush-stats', 'flush-log', 'stop-tern', 'cleanup-temp',
   ])
 })
 
@@ -176,7 +176,7 @@ test('repeated quits share the drain and cannot reopen the window during shutdow
   await state.exit
   assert.equal(state.exited(), true)
   assert.deepEqual(state.calls, [
-    'destroy-quick-chat', 'close-renderer', 'cancel-council', 'stop-all', 'destroy-tray', 'release-shortcuts', 'flush-stats', 'flush-log', 'stop-terminals', 'cleanup-temp',
+    'destroy-quick-chat', 'close-renderer', 'cancel-council', 'stop-all', 'destroy-tray', 'release-shortcuts', 'flush-stats', 'flush-log', 'stop-tern', 'cleanup-temp',
   ])
 })
 
@@ -207,7 +207,7 @@ test('a failed shutdown flush is logged and does not require another quit', { ti
   await state.exit
   assert.equal(state.exited(), true)
   assert.deepEqual(state.calls, [
-    'destroy-quick-chat', 'close-renderer', 'cancel-council', 'stop-all', 'warn', 'destroy-tray', 'release-shortcuts', 'flush-stats', 'flush-log', 'stop-terminals', 'cleanup-temp',
+    'destroy-quick-chat', 'close-renderer', 'cancel-council', 'stop-all', 'warn', 'destroy-tray', 'release-shortcuts', 'flush-stats', 'flush-log', 'stop-tern', 'cleanup-temp',
   ])
 })
 
@@ -217,7 +217,7 @@ test('a synchronous shutdown failure is logged and does not hang the quit', { ti
   await state.exit
   assert.equal(state.exited(), true)
   assert.deepEqual(state.calls, [
-    'destroy-quick-chat', 'close-renderer', 'cancel-council', 'warn', 'destroy-tray', 'release-shortcuts', 'flush-stats', 'flush-log', 'stop-terminals', 'cleanup-temp',
+    'destroy-quick-chat', 'close-renderer', 'cancel-council', 'warn', 'destroy-tray', 'release-shortcuts', 'flush-stats', 'flush-log', 'stop-tern', 'cleanup-temp',
   ])
 })
 

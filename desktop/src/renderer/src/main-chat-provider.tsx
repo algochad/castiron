@@ -9,7 +9,6 @@ import { attachmentDialogOptions } from '../../shared/attachment-dialog'
 import { composePrompt } from './utils/compose-prompt'
 import { readAttachmentBatch, type AttachmentBatch } from './utils/attachment-batch'
 import type { ContextMentionKind } from './utils/context-mentions'
-import { readWorkspaceTerminalContext } from './utils/terminal-context'
 import { TurnActivityLine } from './components/turn-activity-line'
 import { SubagentProgress } from './components/subagent-progress'
 import { chatDraftKey, createSessionDraftWriter, isSendUnconfirmed, markSendUnconfirmed } from './utils/ssh-chat-draft'
@@ -196,7 +195,7 @@ export function MainChatProvider({ children }: { children: ReactNode }): React.J
         readContextMention: async (kind: ContextMentionKind): Promise<string> => {
           if (kind === 'diff') return window.piDesktop.files.getDiff()
           if (kind === 'staged') return window.piDesktop.files.getStagedDiff()
-          return readWorkspaceTerminalContext(workspaceId)
+          return window.piDesktop.tern.capture(workspaceId, useAppStore.getState().terminalOpen)
         },
         stageDroppedAttachment: (name, dataBase64) => window.piDesktop.files.stageDroppedAttachment(name, dataBase64),
         settleAttachment: window.piDesktop.files.settleAttachment,

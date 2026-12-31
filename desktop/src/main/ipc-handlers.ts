@@ -4,7 +4,7 @@ import { WorkspaceManager } from './workspace-manager'
 import { IPC_CHANNELS } from '../shared/ipc-contracts'
 import { createIpcContext } from './ipc/context'
 import { registerPiHandlers } from './ipc/pi-handlers'
-import { registerTerminalHandlers } from './ipc/terminal-handlers'
+import { registerTernHandlers } from './ipc/tern-handlers'
 import { registerSessionHandlers } from './ipc/session-handlers'
 import { registerModelHandlers } from './ipc/model-handlers'
 import { registerSettingsHandlers } from './ipc/settings'
@@ -36,7 +36,7 @@ import { registerWorkflowHandlers } from './ipc/workflow-handlers'
 import { registerSubagentHandlers } from './ipc/subagent-handlers'
 import { requestWorkspaceActivation, wireWorkspaceActivity, type WindowControls } from './ipc/workspace-activity-wiring'
 import { wireSessionUnread } from './ipc/session-unread-wiring'
-import type { WorkspaceTerminals } from './workspace-terminals'
+import type { TernHost, TernService } from './tern-service'
 import type { WorkspaceActivationIntent } from '../shared/ipc-contracts'
 import { createBoundChatHandlers, createQuickChatHandlers } from './ipc/quick-chat-handlers'
 import { SPLIT_PANE_SLOTS, SPLIT_PANE_UPDATE, splitPaneChannels } from '../shared/split-pane'
@@ -48,11 +48,11 @@ export { loadAppSettings, saveAppSettings } from './ipc/settings'
  *
  * Security: every handler validates its input types before processing.
  * The preload bridge is the only path from renderer to these handlers.
- * Returns the terminal pool so the app can stop its shells on quit, and the
+ * Returns Tern's service so the app can stop its web server on quit, and the
  * guarded workspace switch the app uses for a second launch.
  */
 export interface IpcRegistration {
-  terminals: WorkspaceTerminals
+  tern: TernService
   requestWorkspaceActivation(intent: WorkspaceActivationIntent): void
   announceThemes(): Promise<void>
 }
@@ -61,8 +61,9 @@ export function registerIpcHandlers(
   workspaceManager: WorkspaceManager,
   windowControls: WindowControls = { getWindow: () => null, showWindow: () => {} },
   iconPath = '',
+  ternHost?: TernHost,
 ): IpcRegistration {
-  const ctx = createIpcContext(workspaceManager, windowControls.getWindow)
+  const ctx = createIpcContext(workspaceManager, windowControls.getWindow, ternHost)
 
   // Session runtime snapshots are separate from workspace activity: several
   // live Pi processes may share one project cwd.
@@ -71,7 +72,7 @@ export function registerIpcHandlers(
   })
 
   registerPiHandlers(ctx)
-  registerTerminalHandlers(ctx)
+  registerTernHandlers(ctx)
   registerSessionHandlers(ctx)
   wireSessionUnread(ctx, windowControls)
   registerModelHandlers(ctx)
@@ -149,7 +150,7 @@ export function registerIpcHandlers(
   })
 
   return {
-    terminals: ctx.terminalService,
+    tern: ctx.ternService,
     requestWorkspaceActivation: (intent) => requestWorkspaceActivation(ctx, windowControls, intent),
     announceThemes: async () => {
       const themes = await themeHandlers.announceThemes()

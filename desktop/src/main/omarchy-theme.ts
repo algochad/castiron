@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import { DEFAULT_SETTINGS } from '../shared/default-settings'
 import { tEnglish } from '../shared/i18n'
 import type { AppSettings } from '../shared/ipc-contracts'
+import { isLight, mix, parseHex, toHex, withContrast } from '../shared/theme/color'
 import {
   THEME_SCHEMA_V1, isThemeColor, validateThemeFile,
   type SyntaxKey, type ThemeFile,
@@ -35,36 +36,41 @@ export function defaultOmarchyThemeDir(homeDir: string = homedir()): string {
 }
 
 /**
- * colors.toml keys mapped onto the omp theme var names the desktop palette
- * derives from. omp.json / pi.json (when present) take precedence.
+ * `colors.toml` keys mapped onto the palette names the desktop scheme reads.
+ * A theme only has to define background, foreground and accent; every other
+ * colour is optional and falls back to the theme's own defaults.
  */
 const TOML_KEY_TO_VAR: Record<string, string> = {
   background: 'background',
   foreground: 'foreground',
   accent: 'accent',
   selection: 'selectionBackground',
-  muted: 'mutedText',
+  selection_background: 'selectionBackground',
+  selection_foreground: 'selectionForeground',
+  cursor: 'cursor',
+  muted: 'muted',
   dark_background: 'darkBackground',
   darker_background: 'darkerBackground',
   lighter_background: 'lighterBackground',
   dark_foreground: 'darkForeground',
   light_foreground: 'lightForeground',
   bright_foreground: 'brightForeground',
-  red: 'color1',
-  green: 'color2',
-  yellow: 'color3',
-  blue: 'color4',
-  magenta: 'color5',
-  cyan: 'color6',
+  red: 'red',
+  green: 'green',
+  yellow: 'yellow',
+  blue: 'blue',
+  magenta: 'magenta',
+  cyan: 'cyan',
   orange: 'orange',
   brown: 'brown',
-  bright_red: 'color9',
-  bright_green: 'color10',
-  bright_yellow: 'color11',
-  bright_blue: 'color12',
-  bright_magenta: 'color13',
-  bright_cyan: 'color14',
+  bright_red: 'brightRed',
+  bright_green: 'brightGreen',
+  bright_yellow: 'brightYellow',
+  bright_blue: 'brightBlue',
+  bright_magenta: 'brightMagenta',
+  bright_cyan: 'brightCyan',
 }
+for (let index = 0; index < 16; index++) TOML_KEY_TO_VAR[`color${index}`] = `color${index}`
 
 async function readTomlPalette(themeDir: string): Promise<{ vars: Record<string, string>; kind?: OmarchyThemeKind }> {
   let text: string
@@ -92,6 +98,12 @@ async function readTomlPalette(themeDir: string): Promise<{ vars: Record<string,
   return { vars, kind }
 }
 
+/**
+ * The base colours of a rendered `omp.json` / `pi.json`, under the names
+ * `colors.toml` maps to. Only the keys a theme file can define are taken: the
+ * mixes such a file derives for itself (panels, borders, muted text) are not
+ * read, so the desktop computes its own with the contrast floors below.
+ */
 async function readJsonPalette(filePath: string): Promise<Record<string, string> | null> {
   let parsed: unknown
   try {
@@ -102,48 +114,68 @@ async function readJsonPalette(filePath: string): Promise<Record<string, string>
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed) || !('vars' in parsed)) return null
   const rawVars = parsed.vars
   if (typeof rawVars !== 'object' || rawVars === null || Array.isArray(rawVars)) return null
+  const known = new Set(Object.values(TOML_KEY_TO_VAR))
   const vars: Record<string, string> = {}
   for (const [key, value] of Object.entries(rawVars)) {
-    if (isThemeColor(value)) vars[key] = value
+    if (known.has(key) && isThemeColor(value)) vars[key] = value
   }
   return Object.keys(vars).length > 0 ? vars : null
 }
 
-function hexLuminance(color: string): number | null {
-  const match = /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(color)
-  if (!match) return null
-  let digits = match[1]
-  if (digits.length === 3 || digits.length === 4) {
-    digits = [...digits].map((char) => char + char).join('')
-  }
-  const red = parseInt(digits.slice(0, 2), 16)
-  const green = parseInt(digits.slice(2, 4), 16)
-  const blue = parseInt(digits.slice(4, 6), 16)
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue
-}
-
 /**
- * Reads the active Omarchy palette. The rendered `omp.json` (what the CLI
- * copies) is preferred; `pi.json` and `colors.toml` fill in when a theme has
- * not rendered the omp file. Returns null when Omarchy is absent or the
- * palette lacks the colors a desktop theme needs.
+ * Reads the active Omarchy palette. `colors.toml` is the theme's own
+ * definition and wins; the rendered `omp.json` (what the CLI copies) and
+ * `pi.json` only fill in what it leaves out. Returns null when Omarchy is
+ * absent or the palette lacks the colours a desktop theme needs.
  */
 export async function readOmarchyPalette(themeDir: string = defaultOmarchyThemeDir()): Promise<OmarchyPalette | null> {
   const toml = await readTomlPalette(themeDir)
   const rendered = await readJsonPalette(join(themeDir, 'omp.json'))
     ?? await readJsonPalette(join(themeDir, 'pi.json'))
-  const vars: Record<string, string> = { ...toml.vars, ...(rendered ?? {}) }
+  const vars: Record<string, string> = { ...(rendered ?? {}), ...toml.vars }
   const background = vars.background
   const foreground = vars.foreground
-  const accent = vars.accent ?? vars.color4 ?? vars.color6
+  const accent = vars.accent ?? vars.blue ?? vars.color4 ?? vars.cyan ?? vars.color6
   if (!background || !foreground || !accent) return null
   if (!vars.accent) vars.accent = accent
-  const kind: OmarchyThemeKind = toml.kind
-    ?? ((hexLuminance(background) ?? 0) > 140 ? 'light' : 'dark')
+  const kind: OmarchyThemeKind = toml.kind ?? (isLight(background) ? 'light' : 'dark')
   return { vars, kind }
 }
 
-/** Converts an Omarchy palette into the desktop `pi-theme/v1` format. */
+/**
+ * WCAG 2.x contrast floors of the tokens this builder fills in. A theme
+ * palette is a set of hues, not a set of legible pairs: an accent can be
+ * lighter than the text it sits beside, a "muted" grey can vanish on its own
+ * background. Every colour below is moved until it clears its floor.
+ */
+const CONTRAST = {
+  /** Body text: muted text, accent-coloured text, status text, code. */
+  text: 4.5,
+  /** Text meant to recede but still be read: dim text, code comments. */
+  secondary: 3.5,
+  /** Controls and focus rings, which WCAG 1.4.11 puts at 3:1. */
+  control: 3,
+} as const
+
+/** Squared RGB distance under which two palette colours read as the same hue. */
+const SAME_HUE_DISTANCE_SQ = 48 * 48
+
+function colorDistanceSq(a: string, b: string): number {
+  const first = parseHex(a)
+  const second = parseHex(b)
+  if (!first || !second) return 0
+  return (first.r - second.r) ** 2 + (first.g - second.g) ** 2 + (first.b - second.b) ** 2
+}
+
+/**
+ * Converts an Omarchy palette into the desktop `pi-theme/v1` format.
+ *
+ * Surfaces and text are mixes of the theme's background and foreground, the
+ * way the engine derives them for any other theme; hues come from the palette.
+ * Nothing is copied verbatim except the background, the foreground and the
+ * text colour of the code view: everything else is lifted to the floors above,
+ * against the lightest surface its text can sit on.
+ */
 export function buildDesktopThemeFromOmarchy(palette: OmarchyPalette): ThemeFile | null {
   const vars = palette.vars
   const pick = (...keys: string[]): string | undefined => {
@@ -155,77 +187,107 @@ export function buildDesktopThemeFromOmarchy(palette: OmarchyPalette): ThemeFile
   }
   const background = pick('background')
   const foreground = pick('foreground')
-  const accent = pick('accent', 'color4', 'color6')
+  const accent = pick('accent', 'blue', 'color4', 'cyan', 'color6')
   if (!background || !foreground || !accent) return null
+  const backgroundRgb = parseHex(background)
+  const foregroundRgb = parseHex(foreground)
+  if (!backgroundRgb || !foregroundRgb) return null
 
-  const surface = pick('panel', 'panelAlt', 'lighterBackground', 'color0') ?? background
-  const seeds = {
-    app: background,
-    surface,
-    text: foreground,
-    accent,
-    success: pick('color2', 'green', 'brightGreen') ?? accent,
-    warning: pick('color3', 'yellow', 'brightYellow') ?? accent,
-    error: pick('color1', 'red', 'brightRed') ?? accent,
+  const app = toHex(backgroundRgb)
+  const text = toHex(foregroundRgb)
+  const surface = mix(app, text, 0.06)
+  // Text sits on the app background, on panels and on cards alike; the card is
+  // the lightest of the three, so it is the one to measure against.
+  const card = mix(surface, text, 0.06)
+  const readable = (color: string | undefined, floor: number, against: string = card): string | undefined =>
+    color === undefined ? undefined : withContrast(color, against, floor)
+  // A background that keeps the text colour readable on top of it.
+  const under = (color: string): string => withContrast(color, text, CONTRAST.text)
+  // The hover shade of a fill: darker when the fill is light, lighter when it is dark.
+  const shade = (color: string): string => mix(color, isLight(color) ? '#000000' : '#ffffff', 0.14)
+  const distinct = (candidates: (string | undefined)[], taken: string[]): string | undefined =>
+    candidates.find((candidate) =>
+      candidate !== undefined && taken.every((other) => colorDistanceSq(candidate, other) > SAME_HUE_DISTANCE_SQ))
+
+  const red = pick('red', 'color1', 'brightRed', 'color9')
+  const green = pick('green', 'color2', 'brightGreen', 'color10')
+  const yellow = pick('yellow', 'color3', 'brightYellow', 'color11')
+  const blue = pick('blue', 'color4', 'brightBlue', 'color12')
+  const magenta = pick('magenta', 'color5', 'brightMagenta', 'color13')
+  const cyan = pick('cyan', 'color6', 'brightCyan', 'color14')
+  const selection = pick('selectionBackground', 'cursor', 'accent') ?? accent
+
+  const accentFill = withContrast(accent, app, CONTRAST.control)
+  const success = readable(green ?? accent, CONTRAST.text) ?? accentFill
+  const error = readable(red ?? accent, CONTRAST.text) ?? accentFill
+  // Some themes use their accent as the yellow; a warning the eye cannot tell
+  // from the accent is no warning, so the first distinct warm hue is taken.
+  const warningColor = distinct([yellow, pick('orange'), pick('brown'), blue], [accentFill, success, error])
+  const warning = readable(warningColor ?? yellow ?? accent, CONTRAST.text) ?? accentFill
+  const info = readable(cyan ?? blue ?? accent, CONTRAST.text) ?? accentFill
+  const special = readable(magenta ?? blue ?? accent, CONTRAST.text) ?? accentFill
+  const accentText = readable(accentFill, CONTRAST.text) ?? accentFill
+  const border = mix(app, text, 0.18)
+  const borderStrong = withContrast(mix(app, text, 0.3), app, CONTRAST.control)
+  const comment = readable(mix(text, app, 0.5), CONTRAST.secondary, surface) ?? text
+  const muted = readable(mix(text, app, 0.35), CONTRAST.text) ?? text
+  const dim = readable(mix(text, app, 0.52), CONTRAST.secondary) ?? text
+  const faint = readable(mix(text, app, 0.65), CONTRAST.secondary) ?? text
+
+  const seeds = { app, surface, text, accent: accentFill, success, warning, error }
+
+  const overrides: Partial<Record<TokenName, string>> = {
+    secondary: readable(mix(text, app, 0.12), 7) ?? text,
+    muted,
+    dim,
+    faint,
+    border,
+    'border-strong': borderStrong,
+    'border-strong-hover': withContrast(mix(app, text, 0.42), app, CONTRAST.control),
+    focus: accentFill,
+    'accent-hover': shade(accentFill),
+    'accent-fg': accentText,
+    'error-hover': shade(error),
+    info,
+    special,
+    'chat-column': app,
+    'chat-column-border': border,
+    scrollbar: border,
+    'scrollbar-hover': borderStrong,
+    'md-code': info,
+    'md-pre-bg': surface,
   }
 
-  const overrides: Partial<Record<TokenName, string>> = {}
-  const setOverride = (token: TokenName, value: string | undefined): void => {
-    if (value && isThemeColor(value)) overrides[token] = value
+  const syntax: Partial<Record<SyntaxKey, string>> = {
+    keyword: readable(magenta, CONTRAST.text, surface) ?? special,
+    string: readable(green, CONTRAST.text, surface) ?? success,
+    comment,
+    function: readable(blue, CONTRAST.text, surface) ?? info,
+    type: readable(cyan, CONTRAST.text, surface) ?? info,
+    number: readable(yellow, CONTRAST.text, surface) ?? warning,
+    operator: readable(magenta, CONTRAST.text, surface) ?? special,
+    property: readable(cyan, CONTRAST.text, surface) ?? info,
+    tag: readable(red, CONTRAST.text, surface) ?? error,
+    variable: text,
+    constant: readable(yellow, CONTRAST.text, surface) ?? warning,
+    heading: readable(magenta, CONTRAST.text, surface) ?? special,
+    link: accentText,
+    list: readable(magenta, CONTRAST.text, surface) ?? special,
+    quote: muted,
+    meta: comment,
+    mark: warning,
+    invalid: error,
+    // The editor keeps the text colour over these, so the fill gives way.
+    'active-line-bg': under(mix(app, selection, 0.16)),
+    'selection-bg': under(selection),
+    'selection-match-bg': under(mix(app, selection, 0.35)),
   }
-  setOverride('surface-hover', pick('panelAlt', 'selectionBackground', 'lighterBackground'))
-  setOverride('card', pick('panelAlt', 'selectionBackground'))
-  setOverride('elevated', pick('selectedBackground', 'panelAlt', 'selectionBackground'))
-  setOverride('highlight', surface)
-  setOverride('highlight-strong', pick('panelAlt', 'selectionBackground'))
-  setOverride('secondary', pick('lightForeground', 'color7', 'foreground'))
-  setOverride('muted', pick('mutedText', 'muted', 'color8', 'dimText'))
-  setOverride('dim', pick('dimText', 'darkForeground', 'color8'))
-  setOverride('faint', pick('color8', 'borderMuted', 'darkForeground'))
-  setOverride('ghost', pick('borderMuted', 'color8'))
-  setOverride('inverse', background)
-  setOverride('border', pick('border', 'lighterBackground', 'selectionBackground'))
-  setOverride('border-strong', pick('selectionBackground', 'border', 'borderMuted'))
-  setOverride('border-strong-hover', pick('selectedBackground', 'selectionBackground', 'border'))
-  setOverride('focus', accent)
-  setOverride('accent-hover', pick('color12', 'color4', 'brightBlue'))
-  setOverride('accent-fg', pick('color12', 'color4', 'color6'))
-  setOverride('error-hover', pick('color9', 'brightRed', 'color1'))
-  setOverride('info', pick('color6', 'cyan', 'color4'))
-  setOverride('special', pick('color5', 'magenta', 'color4'))
-  setOverride('chat-column', background)
-  setOverride('chat-column-border', overrides.border)
-  setOverride('scrollbar', pick('borderMuted', 'border', 'selectionBackground'))
-  setOverride('scrollbar-hover', pick('selectionBackground', 'panelAlt'))
-  setOverride('md-code', pick('color6', 'cyan', 'color4'))
-  setOverride('md-pre-bg', pick('panel', 'panelAlt', 'selectionBackground'))
 
-  const syntax: Partial<Record<SyntaxKey, string>> = {}
-  const setSyntax = (key: SyntaxKey, value: string | undefined): void => {
-    if (value && isThemeColor(value)) syntax[key] = value
-  }
-  setSyntax('keyword', pick('color5', 'magenta'))
-  setSyntax('string', pick('color2', 'green'))
-  setSyntax('comment', pick('color8', 'dimText'))
-  setSyntax('function', pick('color4', 'blue'))
-  setSyntax('type', pick('color4', 'blue'))
-  setSyntax('number', pick('color3', 'yellow'))
-  setSyntax('operator', pick('color5', 'magenta'))
-  setSyntax('property', pick('color6', 'cyan'))
-  setSyntax('tag', pick('color1', 'red'))
-  setSyntax('variable', accent)
-  setSyntax('constant', pick('color3', 'yellow'))
-  setSyntax('heading', pick('color5', 'magenta'))
-  setSyntax('link', accent)
-  setSyntax('list', pick('color5', 'magenta'))
-  setSyntax('quote', pick('mutedText', 'muted'))
-  setSyntax('meta', pick('color8', 'dimText'))
-  setSyntax('mark', pick('color3', 'yellow'))
-  setSyntax('invalid', pick('color1', 'red'))
-  setSyntax('active-line-bg', pick('selectionBackground', 'panel'))
-  setSyntax('selection-bg', pick('selectionBackground', 'panel'))
-  setSyntax('selection-match-bg', pick('selectedBackground', 'selectionBackground'))
-
+  // The builder must never emit a value the engine would reject; a palette
+  // that yields one is not usable as a theme.
+  if (Object.values(overrides).some((value) => !isThemeColor(value))) return null
+  if (Object.values(syntax).some((value) => !isThemeColor(value))) return null
+  if (Object.values(seeds).some((value) => !isThemeColor(value))) return null
   try {
     return validateThemeFile({
       $schema: THEME_SCHEMA_V1,
@@ -233,8 +295,8 @@ export function buildDesktopThemeFromOmarchy(palette: OmarchyPalette): ThemeFile
       kind: palette.kind,
       description: 'Follows the active Omarchy theme',
       seeds,
-      ...(Object.keys(overrides).length > 0 ? { overrides } : {}),
-      ...(Object.keys(syntax).length > 0 ? { syntax } : {}),
+      overrides,
+      syntax,
     }, tEnglish)
   } catch {
     return null

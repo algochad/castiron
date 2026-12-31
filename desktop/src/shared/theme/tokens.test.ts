@@ -1,16 +1,22 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
-  TOKEN_NAMES, SEED_NAMES, SEED_TO_TOKEN, DERIVED_TOKENS, cssVarForToken,
+  TOKEN_NAMES, SEED_NAMES, SEED_TO_TOKEN, DERIVED_TOKENS, ON_FILL_TOKENS, cssVarForToken,
 } from './tokens'
 
-test('every token is either seed-backed or derived', () => {
+test('every token is seed-backed, derived, or computed from the fill it sits on', () => {
   const seedBacked = new Set(Object.values(SEED_TO_TOKEN))
   for (const token of TOKEN_NAMES) {
     assert.ok(
-      seedBacked.has(token) || token in DERIVED_TOKENS,
-      `token ${token} has no seed and no derivation`,
+      seedBacked.has(token) || token in DERIVED_TOKENS || token in ON_FILL_TOKENS,
+      `token ${token} has no seed, derivation, or fill`,
     )
+  }
+})
+
+test('a computed token names a real fill token', () => {
+  for (const fill of Object.values(ON_FILL_TOKENS)) {
+    assert.ok((TOKEN_NAMES as readonly string[]).includes(fill), `unknown fill ${fill}`)
   }
 })
 

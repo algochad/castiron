@@ -225,7 +225,7 @@ export function ShipAllDialog({ workspaceId, rows, defaultTitle, onClose, onShip
                   {t('repoSets.ship.retry')}
                 </button>
               )}
-              <button type="button" onClick={close} disabled={busy} className="rounded bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent/90 disabled:opacity-50">
+              <button type="button" onClick={close} disabled={busy} className="rounded bg-accent px-3 py-1.5 text-xs font-medium text-on-accent hover:bg-accent/90 disabled:opacity-50">
                 {t('common.close')}
               </button>
             </>
@@ -234,7 +234,7 @@ export function ShipAllDialog({ workspaceId, rows, defaultTitle, onClose, onShip
               <button type="button" onClick={close} disabled={busy} className="rounded border border-border px-3 py-1.5 text-xs text-muted hover:bg-surface-hover hover:text-primary disabled:opacity-50">
                 {t('common.cancel')}
               </button>
-              <button type="submit" disabled={busy} className="flex items-center gap-1.5 rounded bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent/90 disabled:opacity-50">
+              <button type="submit" disabled={busy} className="flex items-center gap-1.5 rounded bg-accent px-3 py-1.5 text-xs font-medium text-on-accent hover:bg-accent/90 disabled:opacity-50">
                 {busy ? <Loader2 size={12} className="animate-spin" /> : <Rocket size={12} />}
                 {busy ? t('repoSets.ship.shipping') : t('repoSets.ship.submit')}
               </button>

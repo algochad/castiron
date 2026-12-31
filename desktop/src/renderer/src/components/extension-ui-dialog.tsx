@@ -306,7 +306,7 @@ function ConfirmDialog({
           </button>
           <button
             onClick={onConfirm}
-            className="rounded-md bg-accent px-4 py-2 text-sm text-white hover:bg-accent-hover transition-colors"
+            className="rounded-md bg-accent px-4 py-2 text-sm text-on-accent hover:bg-accent-hover transition-colors"
           >
             {t('common.confirm')}
           </button>
@@ -361,7 +361,7 @@ function InputDialog({
           </button>
           <button
             onClick={() => onSubmit(value)}
-            className="rounded-md bg-accent px-4 py-2 text-sm text-white hover:bg-accent-hover transition-colors"
+            className="rounded-md bg-accent px-4 py-2 text-sm text-on-accent hover:bg-accent-hover transition-colors"
           >
             {t('common.submit')}
           </button>
@@ -408,7 +408,7 @@ function EditorDialog({
           </button>
           <button
             onClick={() => onSubmit(value)}
-            className="rounded-md bg-accent px-4 py-2 text-sm text-white hover:bg-accent-hover transition-colors"
+            className="rounded-md bg-accent px-4 py-2 text-sm text-on-accent hover:bg-accent-hover transition-colors"
           >
             {t('common.save')}
           </button>
@@ -448,7 +448,7 @@ export function AppConfirmDialog(): React.JSX.Element | null {
           {request.alternativeLabel && (
             <button
               onClick={() => resolveConfirm('alternative')}
-              className="rounded-md bg-accent px-4 py-2 text-sm text-white hover:bg-accent-hover transition-colors"
+              className="rounded-md bg-accent px-4 py-2 text-sm text-on-accent hover:bg-accent-hover transition-colors"
             >
               {request.alternativeLabel}
             </button>
@@ -457,8 +457,8 @@ export function AppConfirmDialog(): React.JSX.Element | null {
             onClick={() => resolveConfirm(true)}
             autoFocus={!request.danger}
             className={clsx(
-              'rounded-md px-4 py-2 text-sm text-white transition-colors',
-              request.danger ? 'bg-error hover:bg-error-hover' : 'bg-accent hover:bg-accent-hover'
+              'rounded-md px-4 py-2 text-sm transition-colors',
+              request.danger ? 'bg-error text-on-error hover:bg-error-hover' : 'bg-accent text-on-accent hover:bg-accent-hover'
             )}
           >
             {request.confirmLabel ?? t('common.confirm')}

@@ -3,11 +3,7 @@ import { test } from 'node:test'
 import { writeFile } from 'fs/promises'
 import { join } from 'path'
 import { tmpdir } from 'os'
-import {
-  applyVoiceGpuSwitches,
-  readVoiceDeviceSync,
-  voiceGpuRestartRequired,
-} from './voice-gpu-switches'
+import { applyTernGpuSwitches, applyVoiceGpuSwitches, readVoiceDeviceSync } from './voice-gpu-switches'
 import { makeTempDir } from '../shared/temp-dir.test-helper'
 
 async function settingsFile(content: string): Promise<string> {
@@ -41,20 +37,24 @@ test('Linux with auto gets the WebGPU and Vulkan switches', () => {
   const commandLine = recordingCommandLine()
   applyVoiceGpuSwitches(commandLine, 'linux', 'auto')
   assert.deepEqual(commandLine.switches, ['enable-unsafe-webgpu', 'enable-features=Vulkan'])
-  assert.equal(voiceGpuRestartRequired('linux', 'gpu'), false)
-  assert.equal(voiceGpuRestartRequired('linux', 'cpu'), true)
 })
 
-test('Linux with cpu gets no switches; picking the GPU then needs a restart', () => {
+test('Linux with cpu gets no switches from voice', () => {
   const commandLine = recordingCommandLine()
   applyVoiceGpuSwitches(commandLine, 'linux', 'cpu')
   assert.deepEqual(commandLine.switches, [])
-  assert.equal(voiceGpuRestartRequired('linux', 'gpu'), true)
 })
 
-test('Windows gets no switches and never needs a restart', () => {
+test('Tern turns WebGPU on for every Linux run, whatever the voice device is', () => {
   const commandLine = recordingCommandLine()
+  applyTernGpuSwitches(commandLine, 'linux')
+  assert.deepEqual(commandLine.switches, ['enable-unsafe-webgpu', 'enable-features=Vulkan'])
+})
+
+test('Windows and macOS get no switches', () => {
+  const commandLine = recordingCommandLine()
+  applyTernGpuSwitches(commandLine, 'win32')
+  applyTernGpuSwitches(commandLine, 'darwin')
   applyVoiceGpuSwitches(commandLine, 'win32', 'gpu')
   assert.deepEqual(commandLine.switches, [])
-  assert.equal(voiceGpuRestartRequired('win32', 'cpu'), false)
 })

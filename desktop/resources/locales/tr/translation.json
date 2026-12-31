@@ -68,7 +68,6 @@
       "unknownMimeType": "bilinmiyor",
       "unsupportedImageType": "Desteklenmeyen görsel türü ({{mimeType}}). PNG, JPEG, GIF veya WebP kullanın."
     },
-    "closeFileTree": "Dosya ağacını kapat",
     "commandPopup": {
       "selectHint": "↑↓ gezin · Enter/Tab seç · Esc kapat"
     },
@@ -84,6 +83,10 @@
     "council": {
       "planWithCouncil": "Konseyle planla",
       "startEngineFirst": "Konseyle planlamadan önce Pi/OMP'yi başlatın"
+    },
+    "dock": {
+      "closeAriaLabel": "",
+      "tabsAriaLabel": ""
     },
     "draftRecoveryFailed": "Taslak bu cihazda okunamadı veya kaydedilemedi. Kapatmadan önce kopyalayın.",
     "emptyState": {
@@ -811,7 +814,6 @@
       "alreadyAttached": "Oturum dosyası zaten çalışan bir çalışma zamanına bağlı",
       "attachedToDifferentWorkspace": "Oturum zaten başka bir çalışma alanının çalışma zamanına bağlı",
       "ompNoClone": "OMP motoru oturum klonlamayı desteklemiyor",
-      "openInAnotherProcess": "Bu oturum başka bir ajan sürecinde açık. Önce orada kapatın.",
       "openInAnotherWindow": "Bu oturum başka bir Pi Desktop penceresinde açık. Önce orada kapatın.",
       "pathMustExist": "{{field}} var olan bir Pi oturum dosyasını göstermeli",
       "projectMismatch": "Oturumun projesi etkin çalışma alanıyla eşleşmiyor",
@@ -1142,13 +1144,12 @@
     "openInEditor": "Düzenleyicide aç",
     "openWithSystem": "Sistem uygulamasıyla aç",
     "refusal": {
-      "editorRunning": "Bu projenin terminalinde zaten bir düzenleyici açık. Onu kapatın, sonra tekrar deneyin.",
       "launchFailed": "Düzenleyici başlamadı.",
-      "noTerminalWorkspace": "Önce bir proje açın. Terminal düzenleyicileri projenin terminal panelinde açılır.",
       "notFound": "Bu dosya veya klasör artık yok.",
       "outsideRoots": "Bu yol açık projelerin dışında.",
       "runnableFile": "Bu dosya program olarak çalışabilir, bu yüzden sistem uygulamasıyla açılmadı.",
-      "systemOpenFailed": "Sistem bu dosyayı veya klasörü açamadı."
+      "systemOpenFailed": "Sistem bu dosyayı veya klasörü açamadı.",
+      "ternUnavailable": ""
     },
     "refusalTitle": "Açılamadı",
     "showInExplorer": "Dosya Gezgini’nde göster",
@@ -1261,6 +1262,12 @@
       "target": "Hedef: {{path}}",
       "title": "{{tool}} çalıştırılsın mı?"
     }
+  },
+  "projectSwitcher": {
+    "dialogAriaLabel": "",
+    "triggerAriaLabel": "",
+    "triggerTitleNoProject": "",
+    "triggerTitleWithPath": ""
   },
   "quickChat": {
     "activeTasksCount_one": "{{count}} görev çalışıyor",
@@ -1797,10 +1804,6 @@
       "description": "Bir turun sonunda {{agent}}, eksik testler veya denetleyemediği işler gibi en fazla üç sonraki adım önerebilir. Bir adıma tıklayınca mesaj kutusuna eklenir. Kaydettikten sonra başlayan oturumlarda geçerli olur.",
       "label": "Sonraki adımları öner"
     },
-    "terminalFontSize": {
-      "description": "Terminal paneli yazı tipi boyutu",
-      "label": "Terminal yazı tipi boyutu"
-    },
     "theme": {
       "deleteConfirmMessage": "\"{{themeName}}\" teması silinsin mi? Bu işlem geri alınamaz.",
       "deleteConfirmTitle": "Temayı sil",
@@ -1875,7 +1878,6 @@
         "int8": "CPU sürümü (int8)"
       },
       "remove": "Kaldır",
-      "restartRequired": "Bu değişikliği uygulamak için Pi Desktop'ı yeniden başlatın.",
       "runOn": "Çalıştırma yeri",
       "runtimeCpu": "Her modelin CPU sürümüyle işlemcide (CPU) çalışır.",
       "runtimeCpuNoGpu": "Kullanılabilir ekran kartı bulunamadı; ses, her modelin CPU sürümüyle işlemcide (CPU) çalışır.",
@@ -1919,13 +1921,19 @@
       "heading_one": "Arşiv ({{count}})",
       "heading_other": "Arşiv ({{count}})"
     },
+    "groups": {
+      "older": "",
+      "pinned": "",
+      "today": "",
+      "week": "",
+      "yesterday": ""
+    },
     "header": {
       "closeSidebar": "Kenar çubuğunu kapat",
       "homeAriaLabel": "Ana sayfa",
       "homeTitle": "Ana sayfa (başlatıcı için Esc)"
     },
     "nav": {
-      "activitySection": "Etkinlik",
       "chat": "Sohbet",
       "missionControl": "Görev Kontrolü",
       "missionControlTitle": "Tüm arka plan oturumları ve iş akışları",
@@ -1936,14 +1944,11 @@
       "timelineTitleWithProject": "Zaman çizelgesi: {{project}}",
       "workflows": "İş akışları",
       "workflowsTitleNoProject": "Tüm iş akışı çalıştırmaları (açık proje yok)",
-      "workflowsTitleWithProject": "İş akışı çalıştırmaları: {{project}}",
-      "workspaceSection": "Çalışma alanı"
+      "workflowsTitleWithProject": "İş akışı çalıştırmaları: {{project}}"
     },
     "newSessionButton": {
       "label": "Yeni oturum",
-      "openProjectToBegin": "Başlamak için bir proje açın",
       "shortcutKbd": "Ctrl N",
-      "startsIn": "Başlangıç yeri: {{project}}",
       "titleNoProject": "Önce bir proje açın",
       "titleWithShortcut": "Bu projede yeni oturum başlat (Ctrl/Cmd+N)"
     },
@@ -1958,6 +1963,11 @@
       "headingWithProject": "Son oturumlar: {{project}}",
       "startOneNow": "Şimdi başlat",
       "viewAll": "Tümünü gör"
+    },
+    "search": {
+      "clearAriaLabel": "",
+      "noResults": "",
+      "placeholder": ""
     },
     "sessionNamePlaceholder": "Oturum adı",
     "sessionRow": {
@@ -2037,7 +2047,7 @@
     "hint": "SSH yapılandırmasından güvenilir bir sunucu seçin veya adres girin. ssh ve ardından takma adı yapıştırabilirsiniz.",
     "host": "SSH takma adı veya kullanıcı@sunucu",
     "installConnect": "Kur ve bağlan",
-    "installDetail": "npm, yardımcı programı ve node-pty paketini ~/.local/share/pi-desktop-ssh altına kurar. Bağlantı noktası açılmaz.",
+    "installDetail": "npm, yardımcı programı ~/.local/share/pi-desktop-ssh altına kurar. Bağlantı noktası açılmaz.",
     "installPrompt": "Pi Desktop yardımcısı {{host}} üzerine kurulsun veya güncellensin mi?",
     "invalidFolder": "Uzak klasör yok veya erişilemiyor.",
     "lastProjects": "Son oturumdaki projeleri yeniden aç",
@@ -2178,10 +2188,9 @@
     }
   },
   "statusBar": {
-    "compact": "sıkıştır",
     "compactContextTitle": "Bağlamı sıkıştır — yer açmak için konuşmayı özetle",
-    "compacting": "sıkıştırılıyor…",
     "contextUsage": "Bağlam: {{tokens}} / {{contextWindow}} token",
+    "costTitle": "",
     "followUpQueued_one": "{{count}} ek mesaj kuyrukta",
     "followUpQueued_other": "{{count}} ek mesaj kuyrukta",
     "gitBranch": "Git dalı: {{branch}}",
@@ -2195,10 +2204,7 @@
     "steerQueued_one": "{{count}} yönlendirme kuyrukta",
     "steerQueued_other": "{{count}} yönlendirme kuyrukta",
     "streaming": "akış sürüyor",
-    "waitingOnPromptElsewhere": "{{agent}} başka bir çalışma alanında bir istem için bekliyor; yanıtlamak için oraya geç",
-    "workflowCount_one": "{{count}} iş akışı",
-    "workflowCount_other": "{{count}} iş akışı",
-    "workflowsFallback": "iş akışları"
+    "waitingOnPromptElsewhere": "{{agent}} başka bir çalışma alanında bir istem için bekliyor; yanıtlamak için oraya geç"
   },
   "store": {
     "confirm": {
@@ -2311,20 +2317,16 @@
     "taskPlaceholder": "Başarısız testleri düzelt, kök nedeni açıkla ve değişiklikleri incelemeye hazırla…"
   },
   "terminal": {
-    "clearAriaLabel": "Terminali temizle",
-    "clearTitle": "Temizle",
     "hideTitle": "Terminali gizle (kabuk çalışmaya devam eder)",
     "maximizeLabel": "Terminali büyüt",
-    "restartHint": "Yeni bir kabuk başlatmak için herhangi bir tuşa basın",
+    "notInstalled": "",
     "restoreLabel": "Terminali geri yükle",
-    "sendOutputToChat": "",
-    "sendSelectionToChat": "",
+    "retry": "",
     "sendToChatTitle": "",
-    "tabs": {
-      "editor": "Düzenleyici",
-      "shell": "Terminal"
-    },
-    "title": "Terminal"
+    "starting": "",
+    "title": "Terminal",
+    "unavailable": "",
+    "workspaceFailed": ""
   },
   "themes": {
     "builtin": {
@@ -2486,6 +2488,9 @@
       "summaryNext_other": "{{count}} dosya oluşturuldu"
     }
   },
+  "topBar": {
+    "dockAriaLabel": ""
+  },
   "tray": {
     "show": "Pi Desktop'ı göster",
     "stillRunningBody": "Pencere sistem tepsisine gizlendi. Yeniden açmak için tepsi simgesine tıklayın ya da çıkmak için Çık'ı kullanın.",
@@ -2638,21 +2643,17 @@
     "exitFocusMode": "Odak modundan çık",
     "focusMode": "Odak modu",
     "layout": "Düzen",
-    "projectTabs": "Proje sekmeleri",
     "sessionTabs": "Oturum sekmeleri"
   },
   "workspaceTabs": {
     "closeSessionTab": "Oturum sekmesini kapat",
     "closeTabAriaLabel": "Kapat: {{name}}",
-    "closeTools": "Araçları kapat",
     "newIsolatedTabAriaLabel": "Yeni yalıtılmış Git sekmesi",
     "newIsolatedTabTitle": "Yeni yalıtılmış Git sekmesi (Git projesi gerektirir)",
     "newLinkedTaskAriaLabel": "Yeni bağlantılı görev",
     "newLinkedTaskTitle": "Birden çok depoya yayılan yeni bağlantılı görev",
     "newSessionAriaLabel": "Bu projede yeni oturum",
     "newSessionFallback": "Yeni oturum",
-    "sessions": "Oturumlar",
-    "sessionTabTitleRenamable": "{{path}}\n\nYeniden adlandırmak için çift tıklayın · işlemler için sağ tıklayın",
-    "tools": "Araçlar"
+    "sessionTabTitleRenamable": "{{path}}\n\nYeniden adlandırmak için çift tıklayın · işlemler için sağ tıklayın"
   }
 }

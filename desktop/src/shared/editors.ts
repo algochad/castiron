@@ -57,17 +57,13 @@ export type OpenPathRefusal =
   | 'runnable-file'
   | 'launch-failed'
   | 'system-open-failed'
-  | 'no-terminal-workspace'
-  | 'editor-running'
+  /** A terminal editor opens in Tern, which is not installed or did not start. */
+  | 'tern-unavailable'
 
-/**
- * `editorTerminalWorkspaceId` names the workspace whose editor terminal slot to
- * show: one a terminal editor was prepared in, or the one an `editor-running`
- * refusal points at.
- */
+/** `showTerminal` asks for the terminal panel: a terminal editor opened a tab in it. */
 export type OpenPathResult =
-  | { ok: true; editorTerminalWorkspaceId: string | null }
-  | { ok: false; refusal: OpenPathRefusal; editorTerminalWorkspaceId?: string }
+  | { ok: true; showTerminal: boolean }
+  | { ok: false; refusal: OpenPathRefusal }
 
 /**
  * The editor "Open in editor" uses. A saved editor that is no longer installed

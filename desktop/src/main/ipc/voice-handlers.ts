@@ -9,7 +9,6 @@ import type {
 import { listVoiceModels, getVoiceModel, type VoicePrecision } from '../../shared/voice-models'
 import { MAX_RECORDING_MS, TARGET_SAMPLE_RATE } from '../../shared/voice-audio'
 import { downloadVoiceModel } from '../voice-model-download'
-import { voiceGpuRestartRequired } from '../voice-gpu-switches'
 import { listInstalledVoiceModels, removeVoiceModel } from '../voice-model-store'
 import { transcribeWithServer, voiceServerKeyStore } from '../voice-server-transcription'
 import { createSerialQueue } from '../serial-queue'
@@ -41,7 +40,6 @@ export async function buildVoiceStatus(workspaceManager: IpcContext['workspaceMa
     selectedModel: settings.voiceModel,
     selectedPrecision: settings.voicePrecision,
     device: settings.voiceDevice,
-    restartRequired: voiceGpuRestartRequired(process.platform, settings.voiceDevice),
     transcriber: settings.voiceTranscriber,
     server: settings.voiceServer,
     serverKeySaved: await serverKeySaved(),

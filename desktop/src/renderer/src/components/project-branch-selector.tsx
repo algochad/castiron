@@ -205,7 +205,7 @@ export function ProjectBranchSelector({ workspaceId }: { workspaceId: string }):
             <button
               type="submit"
               disabled={busy || !newBranch.name.trim()}
-              className="rounded bg-accent px-2 py-1 font-medium text-white hover:bg-accent/90 disabled:cursor-default disabled:opacity-50 disabled:hover:bg-accent"
+              className="rounded bg-accent px-2 py-1 font-medium text-on-accent hover:bg-accent/90 disabled:cursor-default disabled:opacity-50 disabled:hover:bg-accent"
             >
               {t('conveyor.branches.createBranch')}
             </button>

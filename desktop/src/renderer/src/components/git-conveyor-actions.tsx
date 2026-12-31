@@ -701,7 +701,7 @@ export function GitConveyorActions({ children, onChanged, selection, shortcutAct
                 title={dialog.kind !== 'commit' ? undefined
                   : !commitDialogHasContent(dialog) ? t('conveyor.errors.chooseNewFiles')
                     : !dialog.message.trim() ? t('conveyor.errors.commitMessageRequired') : undefined}
-                className="rounded bg-accent px-3 py-1.5 text-xs font-medium text-white hover:bg-accent/90 disabled:cursor-default disabled:opacity-50 disabled:hover:bg-accent"
+                className="rounded bg-accent px-3 py-1.5 text-xs font-medium text-on-accent hover:bg-accent/90 disabled:cursor-default disabled:opacity-50 disabled:hover:bg-accent"
               >
                 {dialog.kind === 'pr' ? t('conveyor.createPrButton') : dialog.pushAfter ? t('conveyor.commitAndPush') : t('conveyor.commit')}
               </button>

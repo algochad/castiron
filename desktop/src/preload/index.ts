@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron'
 import type { KeepAwakeStatus } from '../shared/keep-awake'
 import type { CheckpointApi } from '../shared/turn-checkpoint'
-import type { TerminalSlot } from '../shared/terminal-slot'
+import type { TernStatus } from '../shared/tern'
 import type { DetectedEditor, OpenPathRequest, OpenPathResult } from '../shared/editors'
 import type {
   AgentEngineKind,
@@ -30,10 +30,6 @@ import type {
   FileSearchResult,
   FileChangeEvent,
   GitFileStatus,
-  TerminalExitEvent,
-  TerminalDataEvent,
-  TerminalStartOptions,
-  TerminalStartResult,
   Note,
   NoteInput,
   NoteUpdate,
@@ -531,13 +527,17 @@ interface PiDesktopAPI {
     check(): Promise<UpdateCheckResult>
   }
 
-  terminal: {
-    start(workspaceId: string, options?: TerminalStartOptions): Promise<TerminalStartResult>
-    input(workspaceId: string, data: string, slot?: TerminalSlot): Promise<void>
-    resize(workspaceId: string, cols: number, rows: number, slot?: TerminalSlot): Promise<void>
-    stop(workspaceId: string, slot?: TerminalSlot): Promise<void>
-    onData(callback: (event: TerminalDataEvent) => void): () => void
-    onExit(callback: (event: TerminalExitEvent) => void): () => void
+  tern: {
+    /** Tern's state; the first call starts it. */
+    status(): Promise<TernStatus>
+    /** Look for Tern again after it was missing or its server failed. */
+    restart(): Promise<TernStatus>
+    /** Show the workspace's pane in the embedded client, opening one in its folder when it has none. */
+    showWorkspace(workspaceId: string): Promise<void>
+    /** The recent output of the pane on screen, or of the workspace's pane while the panel is hidden. */
+    capture(workspaceId: string, onScreen: boolean): Promise<string>
+    onStatus(callback: (status: TernStatus) => void): () => void
+    onToggle(callback: () => void): () => void
   }
 
   // Extension UI responses
@@ -624,6 +624,8 @@ function splitPaneApi(slot: SplitPaneSlot): QuickChatApi {
 }
 
 const sshHost = process.argv.find(arg => arg.startsWith(SSH_ARGUMENT))?.slice(SSH_ARGUMENT.length) || null
+// The host's Tern serves its client on the host's own loopback address, which this window cannot reach.
+const SSH_TERN_STATUS: TernStatus = { state: 'unavailable' }
 let pickRemotePath: Parameters<PiDesktopAPI['ssh']['setPathPicker']>[0]
 let disconnected = false
 if (sshHost) ipcRenderer.on(SSH_DISCONNECTED, () => { disconnected = true })
@@ -998,20 +1000,20 @@ const api: PiDesktopAPI = {
     check: () => ipcRenderer.invoke(IPC_CHANNELS.UPDATE_CHECK),
   },
 
-  terminal: {
-    start: (workspaceId, options) => ipcRenderer.invoke(IPC_CHANNELS.TERMINAL_START, workspaceId, options),
-    input: (workspaceId, data, slot) => ipcRenderer.invoke(IPC_CHANNELS.TERMINAL_INPUT, workspaceId, data, slot),
-    resize: (workspaceId, cols, rows, slot) => ipcRenderer.invoke(IPC_CHANNELS.TERMINAL_RESIZE, workspaceId, { cols, rows }, slot),
-    stop: (workspaceId, slot) => ipcRenderer.invoke(IPC_CHANNELS.TERMINAL_STOP, workspaceId, slot),
-    onData: (callback) => {
-      const handler = (_event: Electron.IpcRendererEvent, data: TerminalDataEvent) => callback(data)
-      ipcRenderer.on(IPC_CHANNELS.EVENT_TERMINAL_DATA, handler)
-      return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENT_TERMINAL_DATA, handler)
+  tern: {
+    status: () => sshHost ? Promise.resolve(SSH_TERN_STATUS) : ipcRenderer.invoke(IPC_CHANNELS.TERN_STATUS),
+    restart: () => sshHost ? Promise.resolve(SSH_TERN_STATUS) : ipcRenderer.invoke(IPC_CHANNELS.TERN_RESTART),
+    showWorkspace: (workspaceId) => sshHost ? Promise.resolve() : ipcRenderer.invoke(IPC_CHANNELS.TERN_SHOW_WORKSPACE, workspaceId),
+    capture: (workspaceId, onScreen) => sshHost ? Promise.resolve('') : ipcRenderer.invoke(IPC_CHANNELS.TERN_CAPTURE, workspaceId, onScreen),
+    onStatus: (callback) => {
+      const handler = (_event: Electron.IpcRendererEvent, status: TernStatus) => callback(status)
+      ipcRenderer.on(IPC_CHANNELS.EVENT_TERN_STATUS, handler)
+      return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENT_TERN_STATUS, handler)
     },
-    onExit: (callback) => {
-      const handler = (_event: Electron.IpcRendererEvent, data: TerminalExitEvent) => callback(data)
-      ipcRenderer.on(IPC_CHANNELS.EVENT_TERMINAL_EXIT, handler)
-      return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENT_TERMINAL_EXIT, handler)
+    onToggle: (callback) => {
+      const handler = () => callback()
+      ipcRenderer.on(IPC_CHANNELS.EVENT_TERN_TOGGLE, handler)
+      return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENT_TERN_TOGGLE, handler)
     },
   },
 

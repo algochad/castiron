@@ -52,6 +52,7 @@
   --color-accent-hover: #1d4ed8;
   --color-accent-fg: #60a5fa;
   --color-accent-bg: rgba(30, 58, 138, 0.3);
+  --color-on-accent: #ffffff;
   --color-success: #34d399;
   --color-success-bg: rgba(6, 78, 59, 0.3);
   --color-warning: #facc15;
@@ -59,6 +60,7 @@
   --color-error: #f87171;
   --color-error-hover: #ef4444;
   --color-error-bg: rgba(127, 29, 29, 0.3);
+  --color-on-error: #ffffff;
   --color-info: #60a5fa;
   --color-info-bg: rgba(30, 58, 138, 0.3);
   --color-special: #c084fc;

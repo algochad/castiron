@@ -21,7 +21,7 @@ export function AppCrashScreen({ error, componentStack }: { error: Error; compon
       <div className="flex items-center gap-3">
         <button
           onClick={() => window.location.reload()}
-          className="flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs text-white hover:bg-accent-hover transition-colors"
+          className="flex items-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-xs text-on-accent hover:bg-accent-hover transition-colors"
         >
           <RotateCw size={12} />
           {t('app.crashScreen.reload')}

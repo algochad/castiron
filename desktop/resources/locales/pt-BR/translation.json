@@ -68,7 +68,6 @@
       "unknownMimeType": "desconhecido",
       "unsupportedImageType": "Tipo de imagem não compatível ({{mimeType}}). Use PNG, JPEG, GIF ou WebP."
     },
-    "closeFileTree": "Fechar árvore de arquivos",
     "commandPopup": {
       "selectHint": "↑↓ navegar · Enter/Tab selecionar · Esc fechar"
     },
@@ -84,6 +83,10 @@
     "council": {
       "planWithCouncil": "Planejar com o Council",
       "startEngineFirst": "Inicie o Pi/OMP antes de planejar com o Council"
+    },
+    "dock": {
+      "closeAriaLabel": "",
+      "tabsAriaLabel": ""
     },
     "draftRecoveryFailed": "Não foi possível ler ou salvar este rascunho neste dispositivo. Copie o texto antes de fechar a janela.",
     "emptyState": {
@@ -118,7 +121,7 @@
       "context": {
         "diff": "Anexar diff git não preparado",
         "staged": "Anexar diff git preparado",
-        "terminal": "Anexar seleção ou saída recente do terminal"
+        "terminal": "Anexar saída recente do terminal"
       },
       "empty": {
         "diff": "Não há alterações git não preparadas para anexar",
@@ -828,7 +831,6 @@
       "alreadyAttached": "O arquivo da sessão já está vinculado a um ambiente de execução ativo",
       "attachedToDifferentWorkspace": "A sessão já está vinculada ao ambiente de execução de outro espaço de trabalho",
       "ompNoClone": "O mecanismo do OMP não permite clonar sessões",
-      "openInAnotherProcess": "Esta sessão está aberta em outro processo do agente. Feche a sessão nesse processo primeiro.",
       "openInAnotherWindow": "Esta sessão está aberta em outra janela do Pi Desktop. Feche a sessão nessa janela primeiro.",
       "pathMustExist": "{{field}} deve apontar para um arquivo de sessão existente do Pi",
       "projectMismatch": "O projeto da sessão não corresponde ao espaço de trabalho ativo",
@@ -1162,13 +1164,12 @@
     "openInEditor": "Abrir no editor",
     "openWithSystem": "Abrir com o aplicativo do sistema",
     "refusal": {
-      "editorRunning": "Já há um editor aberto no terminal deste projeto. Feche-o e tente novamente.",
       "launchFailed": "O editor não iniciou.",
-      "noTerminalWorkspace": "Abra um projeto primeiro. Os editores de terminal abrem no painel do terminal do projeto.",
       "notFound": "Este arquivo ou pasta não existe mais.",
       "outsideRoots": "Este caminho está fora dos projetos abertos.",
       "runnableFile": "Este arquivo pode ser executado como um programa e, por isso, não será aberto com o aplicativo do sistema.",
-      "systemOpenFailed": "O sistema não conseguiu abrir este arquivo ou pasta."
+      "systemOpenFailed": "O sistema não conseguiu abrir este arquivo ou pasta.",
+      "ternUnavailable": ""
     },
     "refusalTitle": "Não foi possível abrir",
     "showInExplorer": "Mostrar no Explorador de Arquivos",
@@ -1282,6 +1283,12 @@
       "target": "Destino: {{path}}",
       "title": "Permitir {{tool}}?"
     }
+  },
+  "projectSwitcher": {
+    "dialogAriaLabel": "",
+    "triggerAriaLabel": "",
+    "triggerTitleNoProject": "",
+    "triggerTitleWithPath": ""
   },
   "quickChat": {
     "activeTasksCount_one": "{{count}} tarefa em execução",
@@ -1833,10 +1840,6 @@
       "description": "Ao fim de cada turno, o {{agent}} pode sugerir até três próximos passos, como testes que faltam ou tarefas que não conseguiu verificar. Clique em uma sugestão para inseri-la na caixa de mensagem. Vale para as sessões iniciadas depois que você salvar.",
       "label": "Sugerir próximos passos"
     },
-    "terminalFontSize": {
-      "description": "Tamanho da fonte do painel de terminal",
-      "label": "Tamanho da fonte do terminal"
-    },
     "theme": {
       "deleteConfirmMessage": "Excluir o tema \"{{themeName}}\"? Esta ação não pode ser desfeita.",
       "deleteConfirmTitle": "Excluir tema",
@@ -1911,7 +1914,6 @@
         "int8": "Versão para CPU (int8)"
       },
       "remove": "Remover",
-      "restartRequired": "Reinicie o Pi Desktop para aplicar esta alteração.",
       "runOn": "Executar em",
       "runtimeCpu": "Usa o processador (CPU) com a versão de cada modelo para CPU.",
       "runtimeCpuNoGpu": "Nenhuma placa de vídeo compatível foi encontrada. Por isso, o ditado usa o processador (CPU) com a versão de cada modelo para CPU.",
@@ -1956,13 +1958,19 @@
       "heading_many": "Arquivadas ({{count}})",
       "heading_other": "Arquivadas ({{count}})"
     },
+    "groups": {
+      "older": "",
+      "pinned": "",
+      "today": "",
+      "week": "",
+      "yesterday": ""
+    },
     "header": {
       "closeSidebar": "Fechar barra lateral",
       "homeAriaLabel": "Início",
       "homeTitle": "Início (Esc para voltar ao iniciador)"
     },
     "nav": {
-      "activitySection": "Atividade",
       "chat": "Chat",
       "missionControl": "Central de controle",
       "missionControlTitle": "Todas as sessões e fluxos de trabalho em segundo plano",
@@ -1973,14 +1981,11 @@
       "timelineTitleWithProject": "Linha do tempo de {{project}}",
       "workflows": "Fluxos de trabalho",
       "workflowsTitleNoProject": "Todas as execuções de fluxos de trabalho (nenhum projeto aberto)",
-      "workflowsTitleWithProject": "Execuções de fluxos de trabalho em {{project}}",
-      "workspaceSection": "Espaço de trabalho"
+      "workflowsTitleWithProject": "Execuções de fluxos de trabalho em {{project}}"
     },
     "newSessionButton": {
       "label": "Nova sessão",
-      "openProjectToBegin": "Abra um projeto para começar",
       "shortcutKbd": "Ctrl N",
-      "startsIn": "Começa em {{project}}",
       "titleNoProject": "Abra um projeto primeiro",
       "titleWithShortcut": "Iniciar uma nova sessão neste projeto (Ctrl/Cmd+N)"
     },
@@ -1995,6 +2000,11 @@
       "headingWithProject": "Recentes em {{project}}",
       "startOneNow": "Iniciar uma sessão agora",
       "viewAll": "Ver todas"
+    },
+    "search": {
+      "clearAriaLabel": "",
+      "noResults": "",
+      "placeholder": ""
     },
     "sessionNamePlaceholder": "Nome da sessão",
     "sessionRow": {
@@ -2074,7 +2084,7 @@
     "hint": "Escolha um host confiável da sua configuração SSH ou digite um destino. Você pode colar ssh seguido do alias.",
     "host": "Alias SSH ou usuário@host",
     "installConnect": "Instalar e conectar",
-    "installDetail": "Isto instala o auxiliar e o node-pty em ~/.local/share/pi-desktop-ssh usando o npm. Nenhuma porta é aberta.",
+    "installDetail": "Isto instala o auxiliar em ~/.local/share/pi-desktop-ssh usando o npm. Nenhuma porta é aberta.",
     "installPrompt": "Instalar ou atualizar o auxiliar do Pi Desktop em {{host}}?",
     "invalidFolder": "A pasta remota não existe ou não está acessível.",
     "lastProjects": "Reabrir os projetos da última vez",
@@ -2221,10 +2231,9 @@
     }
   },
   "statusBar": {
-    "compact": "compactar",
     "compactContextTitle": "Compactar contexto — resumir a conversa para liberar espaço",
-    "compacting": "compactando…",
     "contextUsage": "Contexto: {{tokens}} / {{contextWindow}} tokens",
+    "costTitle": "",
     "followUpQueued_one": "{{count}} mensagem de acompanhamento na fila",
     "followUpQueued_many": "{{count}} mensagens de acompanhamento na fila",
     "followUpQueued_other": "{{count}} mensagens de acompanhamento na fila",
@@ -2240,11 +2249,7 @@
     "steerQueued_many": "{{count}} orientações na fila",
     "steerQueued_other": "{{count}} orientações na fila",
     "streaming": "recebendo resposta",
-    "waitingOnPromptElsewhere": "{{agent}} aguarda uma resposta a um prompt em outro espaço de trabalho. Mude para ele para responder.",
-    "workflowCount_one": "{{count}} fluxo de trabalho",
-    "workflowCount_many": "{{count}} fluxos de trabalho",
-    "workflowCount_other": "{{count}} fluxos de trabalho",
-    "workflowsFallback": "fluxos de trabalho"
+    "waitingOnPromptElsewhere": "{{agent}} aguarda uma resposta a um prompt em outro espaço de trabalho. Mude para ele para responder."
   },
   "store": {
     "confirm": {
@@ -2359,20 +2364,16 @@
     "taskPlaceholder": "Corrija os testes que estão falhando, explique a causa do problema e prepare as alterações para revisão…"
   },
   "terminal": {
-    "clearAriaLabel": "Limpar terminal",
-    "clearTitle": "Limpar",
-    "hideTitle": "Ocultar terminal (o shell continua em execução)",
+    "hideTitle": "Ocultar terminal (o Tern continua em execução)",
     "maximizeLabel": "Maximizar terminal",
-    "restartHint": "Pressione qualquer tecla para iniciar um novo shell",
+    "notInstalled": "",
     "restoreLabel": "Restaurar terminal",
-    "sendOutputToChat": "Enviar saída recente para o chat",
-    "sendSelectionToChat": "Enviar seleção para o chat",
-    "sendToChatTitle": "Enviar seleção ou saída recente para o chat",
-    "tabs": {
-      "editor": "Editor",
-      "shell": "Terminal"
-    },
-    "title": "Terminal"
+    "retry": "",
+    "sendToChatTitle": "Enviar saída recente para o chat",
+    "starting": "",
+    "title": "Terminal",
+    "unavailable": "",
+    "workspaceFailed": ""
   },
   "themes": {
     "builtin": {
@@ -2551,6 +2552,9 @@
       "summaryNext_other": "criou {{count}} arquivos"
     }
   },
+  "topBar": {
+    "dockAriaLabel": ""
+  },
   "tray": {
     "show": "Mostrar Pi Desktop",
     "stillRunningBody": "A janela foi ocultada na bandeja do sistema. Clique no ícone da bandeja para reabri-la ou selecione “Sair” para encerrar o aplicativo.",
@@ -2712,21 +2716,17 @@
     "exitFocusMode": "Sair do modo foco",
     "focusMode": "Modo foco",
     "layout": "Layout",
-    "projectTabs": "Abas de projeto",
     "sessionTabs": "Abas de sessão"
   },
   "workspaceTabs": {
     "closeSessionTab": "Fechar aba da sessão",
     "closeTabAriaLabel": "Fechar {{name}}",
-    "closeTools": "Fechar ferramentas",
     "newIsolatedTabAriaLabel": "Nova aba isolada do Git",
     "newIsolatedTabTitle": "Nova aba isolada do Git (requer um projeto Git)",
     "newLinkedTaskAriaLabel": "Nova tarefa vinculada",
     "newLinkedTaskTitle": "Nova tarefa vinculada a vários repositórios",
     "newSessionAriaLabel": "Nova sessão neste projeto",
     "newSessionFallback": "Nova sessão",
-    "sessions": "Sessões",
-    "sessionTabTitleRenamable": "{{path}}\n\nClique duas vezes para renomear · Clique com o botão direito para ver as ações",
-    "tools": "Ferramentas"
+    "sessionTabTitleRenamable": "{{path}}\n\nClique duas vezes para renomear · Clique com o botão direito para ver as ações"
   }
 }

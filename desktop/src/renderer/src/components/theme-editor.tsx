@@ -254,7 +254,7 @@ export function ThemeEditor({
                     className={clsx(
                       'px-3 py-1.5 text-sm transition-colors',
                       draft.kind === kind
-                        ? 'bg-accent text-white'
+                        ? 'bg-accent text-on-accent'
                         : 'text-muted hover:bg-surface-hover'
                     )}
                   >
@@ -379,7 +379,7 @@ export function ThemeEditor({
               type="button"
               onClick={save}
               disabled={nameEmpty || saving}
-              className="rounded-md bg-accent px-4 py-2 text-sm text-white hover:bg-accent-hover transition-colors disabled:opacity-50"
+              className="rounded-md bg-accent px-4 py-2 text-sm text-on-accent hover:bg-accent-hover transition-colors disabled:opacity-50"
             >
               {saving ? t('themes.editor.savingLabel') : t('common.save')}
             </button>

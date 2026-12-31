@@ -4,6 +4,9 @@ import { dirname, join } from 'path'
 import { isTrustedRendererUrl, RENDERER_INDEX_PATH, RENDERER_INDEX_URL } from './renderer-origin'
 import { workspaceTrustStore } from './workspace-trust'
 import { BROWSER_PANE_PARTITION, PREVIEW_PARTITIONS } from '../shared/preview-partitions'
+import { TERN_PARTITION } from '../shared/tern'
+import { createShortcutReader, hardenTernSession, isTernGuest, watchTernGuest } from './tern-guest-session'
+import { isTernClientUrl, ternGuestPreferences } from './tern-guest'
 import { isBlockedPreviewRequest, previewGuestPreferences } from './preview-guest'
 import { hardenBrowserPaneSession, isBrowserPaneGuest, watchBrowserPaneGuest } from './browser-pane-session'
 import { browserPaneGuestPreferences } from './browser-pane-guest'
@@ -40,7 +43,7 @@ import { IPC_CHANNELS } from '../shared/ipc-contracts'
 import { registerSshWindows } from './ssh-window'
 import { VOICE_PROTOCOL_SCHEME, handleVoiceProtocolRequest } from './voice-protocol'
 import { getVoiceModelsDir } from './voice-model-store'
-import { applyVoiceGpuSwitches, readVoiceDeviceSync } from './voice-gpu-switches'
+import { applyTernGpuSwitches, applyVoiceGpuSwitches, readVoiceDeviceSync } from './voice-gpu-switches'
 import { applyOmpLaunchArgs, getSettingsPath, onUnreadableSettings } from './ipc/settings'
 import { isAppWindowSender, restrictIpcToAppWindows } from './ipc-sender-guard'
 import { disableCwdExecutableSearch } from './windows-exe-search'
@@ -266,6 +269,8 @@ configureSessionClaims(join(canonicalUserDataDir, SESSION_CLAIMS_DIR_NAME))
 // Voice dictation on the GPU needs WebGPU, which Chromium keeps off on Linux
 // unless it starts with extra switches. Set them now, before the app is ready.
 applyVoiceGpuSwitches(app.commandLine, process.platform, readVoiceDeviceSync(getSettingsPath()))
+// Tern's web client draws on WebGPU, which needs the same switches on Linux.
+applyTernGpuSwitches(app.commandLine, process.platform)
 
 // Before the first desktop portal call, which fixes the app id that the Linux
 // portal checks for system-wide shortcuts.
@@ -450,6 +455,14 @@ function createMainWindow(): BrowserWindow {
     if (params.partition === BROWSER_PANE_PARTITION) {
       Object.assign(webPreferences, browserPaneGuestPreferences(BROWSER_PANE_PRELOAD_PATH))
       if (!isBrowserPaneUrl(params.src)) event.preventDefault()
+      return
+    }
+    // The Tern client has its own rules (tern-guest-session.ts): the
+    // locked-down flags, and the loopback client address only.
+    if (params.partition === TERN_PARTITION) {
+      delete webPreferences.preload
+      Object.assign(webPreferences, ternGuestPreferences())
+      if (!isTernClientUrl(params.src)) event.preventDefault()
       return
     }
     delete webPreferences.preload
@@ -664,6 +677,8 @@ app.whenReady().then(async () => {
   hardenPreviewSession()
   // The Browser pane partition: http/https only, no permissions, no downloads.
   hardenBrowserPaneSession()
+  // The Tern client partition: the client itself only, the clipboard, no downloads.
+  hardenTernSession()
 
   // Serve downloaded speech-model files to the renderer. The handler streams
   // files only from the single speech-models directory and rejects traversal.
@@ -697,7 +712,7 @@ app.whenReady().then(async () => {
 
   // Every IPC channel serves the main and Quick Chat windows only. Installed
   // before the first handler is registered, so no channel is left out.
-  const guestSessions = [...PREVIEW_PARTITIONS, BROWSER_PANE_PARTITION].map((partition) => session.fromPartition(partition))
+  const guestSessions = [...PREVIEW_PARTITIONS, BROWSER_PANE_PARTITION, TERN_PARTITION].map((partition) => session.fromPartition(partition))
   restrictIpcToAppWindows(ipcMain, (sender) => isAppWindowSender(sender, {
     appWindowContents: () => [mainWindow && !mainWindow.isDestroyed() ? mainWindow.webContents : null, getQuickChatWindow()?.webContents],
     guestSessions,
@@ -837,7 +852,7 @@ app.on('will-quit', (event) => {
   // run before we exit (async I/O isn't guaranteed to finish during shutdown).
   activityStatsStore.flushSync()
   appLog.flushSync()
-  ipcRegistration?.terminals.stopAll()
+  ipcRegistration?.tern.stop()
   stopOmarchyThemeWatcher?.()
   stopOmarchyThemeWatcher = null
   // Windows: GUI-owned Pi TEMP does not get OS cleanup — wipe on quit.
@@ -855,6 +870,13 @@ app.on('web-contents-created', (_event, contents) => {
   if (contents.getType() === 'webview') {
     if (isBrowserPaneGuest(contents)) {
       watchBrowserPaneGuest(contents)
+      return
+    }
+    if (isTernGuest(contents)) {
+      watchTernGuest(contents, {
+        readShortcuts: createShortcutReader(getSettingsPath()),
+        onToggleTerminal: () => contents.hostWebContents?.send(IPC_CHANNELS.EVENT_TERN_TOGGLE),
+      })
       return
     }
     contents.on('will-navigate', (event, url) => {
