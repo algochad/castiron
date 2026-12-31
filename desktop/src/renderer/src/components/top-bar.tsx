@@ -58,15 +58,18 @@ export function TopBar(): React.JSX.Element {
 
   return (
     <header className="flex h-10 shrink-0 items-center gap-1 border-b border-border bg-app px-2">
-      <button
-        type="button"
-        onClick={toggleSidebar}
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-hover hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
-        title={sidebarOpen ? t('sidebar.header.closeSidebar') : t('common.showSidebar')}
-        aria-label={sidebarOpen ? t('sidebar.header.closeSidebar') : t('common.showSidebar')}
-      >
-        <PanelLeft size={16} />
-      </button>
+      {/* While the sidebar is open its own header carries the close button. */}
+      {!sidebarOpen && (
+        <button
+          type="button"
+          onClick={toggleSidebar}
+          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-surface-hover hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus"
+          title={t('common.showSidebar')}
+          aria-label={t('common.showSidebar')}
+        >
+          <PanelLeft size={16} />
+        </button>
+      )}
 
       <ProjectSwitcher />
       {activeWorkspace && <ProjectBranchSelector key={activeWorkspace.id} workspaceId={activeWorkspace.id} />}
@@ -488,7 +491,7 @@ function DockButton({
       className={clsx(
         'relative flex h-6 w-6 items-center justify-center rounded-md transition-colors',
         active
-          ? 'bg-card text-primary shadow-sm'
+          ? 'bg-card text-primary'
           : 'text-dim hover:bg-highlight hover:text-secondary'
       )}
       title={title}

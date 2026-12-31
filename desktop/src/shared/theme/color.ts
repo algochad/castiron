@@ -98,6 +98,45 @@ function fromOklab(lab: Oklab): Rgb {
   }
 }
 
+/** CIE L* (0 black – 100 white) of a colour. */
+function lstar(rgb: Rgb): number {
+  const y = 0.2126729 * srgbToLinear(rgb.r) + 0.7151522 * srgbToLinear(rgb.g) + 0.072175 * srgbToLinear(rgb.b)
+  const f = y > 0.008856 ? Math.cbrt(y) : 7.787 * y + 16 / 116
+  return 116 * f - 16
+}
+
+function toOklch(rgb: Rgb): { l: number; c: number; h: number } {
+  const lab = toOklab(rgb)
+  return { l: lab.l, c: Math.hypot(lab.a, lab.b), h: Math.atan2(lab.b, lab.a) }
+}
+
+function fromOklch(l: number, c: number, h: number): Rgb {
+  return fromOklab({ l, a: c * Math.cos(h), b: c * Math.sin(h) })
+}
+
+/**
+ * `color` relit in its own OKLCH hue and chroma until its CIE L* moves by
+ * `delta` (clamped to black/white). Tern's surface ladder steps a theme's
+ * background this way (`stepped_lstar` in its themes.rs), so the shell's
+ * surfaces land exactly where Tern's chrome puts its own.
+ */
+export function stepLstar(color: string, delta: number): string {
+  const rgb = parseHex(color)
+  if (!rgb) return color
+  const { l, c, h } = toOklch(rgb)
+  const target = Math.min(100, Math.max(0, lstar(rgb) + delta))
+  let lo = delta < 0 ? 0 : l
+  let hi = delta < 0 ? l : 1
+  for (let step = 0; step < 32; step++) {
+    const mid = (lo + hi) / 2
+    if (lstar(fromOklch(mid, c, h)) < target) lo = mid
+    else hi = mid
+  }
+  const below = fromOklch(lo, c, h)
+  const above = fromOklch(hi, c, h)
+  return toHex(Math.abs(target - lstar(below)) <= Math.abs(lstar(above) - target) ? below : above)
+}
+
 /**
  * `a` moved `weight` of the way toward `b` in OKLab (`weight` 0 keeps `a`, 1
  * gives `b`). Returns lowercase `#rrggbb`; an unparsable colour is returned as

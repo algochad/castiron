@@ -394,7 +394,7 @@ export function Sidebar(): React.JSX.Element {
           <SessionRowIcon pinned={pinned} />
           <div className="min-w-0 flex-1">
             <DirectionalText as="div" text={labels.title} className="truncate" />
-            <div className="truncate text-[11px] text-faint">
+            <div className="truncate text-[11px] text-dim">
               {engineLabel && `${engineLabel} · `}
               {options?.showProject && `${labels.subtitle ?? session.projectPath} · `}
               {formatRelativeTime(session.lastModified, Date.now())}
@@ -457,7 +457,7 @@ export function Sidebar(): React.JSX.Element {
           <span className="min-w-0 flex-1 truncate text-xs font-medium">
             {group.projectName}
           </span>
-          <span className="shrink-0 text-[10px] text-faint">
+          <span className="shrink-0 text-[10px] text-dim">
             {count}
           </span>
         </button>
@@ -477,7 +477,7 @@ export function Sidebar(): React.JSX.Element {
     if (searching) {
       if (searchResults.length === 0) {
         return (
-          <div className="mx-2 mt-2 rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-faint">
+          <div className="mx-2 mt-2 rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-dim">
             {t('sidebar.search.noResults')}
           </div>
         )
@@ -494,7 +494,7 @@ export function Sidebar(): React.JSX.Element {
     if (activeWorkspace) {
       if (recencyGroups.length === 0) {
         return (
-          <div className="mx-2 mt-2 rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-faint">
+          <div className="mx-2 mt-2 rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-dim">
             {t('sidebar.recentSessions.emptyInProject')}
             <button
               type="button"
@@ -508,7 +508,7 @@ export function Sidebar(): React.JSX.Element {
       }
       return recencyGroups.map((group) => (
         <div key={group.bucket} className="mb-2">
-          <div className="px-2 py-1 text-[11px] font-medium text-faint">
+          <div className="px-2 py-1 text-[11px] font-medium text-dim">
             {bucketLabels[group.bucket]}
           </div>
           <div className="space-y-0.5">
@@ -520,8 +520,8 @@ export function Sidebar(): React.JSX.Element {
 
     if (recentGroups.length === 0) {
       return (
-        <div className="mx-2 mt-2 rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-faint">
-          {t('sidebar.recentSessions.emptyNoProject')}
+          <div className="mx-2 mt-2 rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-dim">
+            {t('sidebar.recentSessions.emptyNoProject')}
         </div>
       )
     }
@@ -552,7 +552,7 @@ export function Sidebar(): React.JSX.Element {
       style={{ width: sidebarWidth }}
     >
       {/* Header */}
-      <div className="flex h-11 shrink-0 items-center gap-2 px-3">
+      <div className="flex h-10 shrink-0 items-center gap-2 px-3">
         <CastIronLogo className="h-5 w-5 shrink-0" />
         <span className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-tight text-primary">
           {PI_DESKTOP_PRODUCT_NAME}

@@ -3,9 +3,9 @@ import { test } from 'node:test'
 import { applyUiFont, uiFontStack } from './ui-font'
 
 test('font names are one quoted family with emoji and system fallbacks', () => {
-  assert.equal(uiFontStack('  Helvetica Neue  '), '"Helvetica Neue", \'OpenMoji Color\', system-ui, sans-serif')
-  assert.equal(uiFontStack('A,B'), '"A,B", \'OpenMoji Color\', system-ui, sans-serif')
-  assert.equal(uiFontStack('A"B\\C\nD'), '"A\\22 B\\5c C\\a D", \'OpenMoji Color\', system-ui, sans-serif')
+  assert.equal(uiFontStack('  Helvetica Neue  '), '"Helvetica Neue", \'OpenMoji Color\', \'JetBrainsMono Nerd Font\', \'Symbols Nerd Font Mono\', system-ui, sans-serif')
+  assert.equal(uiFontStack('A,B'), '"A,B", \'OpenMoji Color\', \'JetBrainsMono Nerd Font\', \'Symbols Nerd Font Mono\', system-ui, sans-serif')
+  assert.equal(uiFontStack('A"B\\C\nD'), '"A\\22 B\\5c C\\a D", \'OpenMoji Color\', \'JetBrainsMono Nerd Font\', \'Symbols Nerd Font Mono\', system-ui, sans-serif')
   assert.equal(uiFontStack('   '), '')
 })
 

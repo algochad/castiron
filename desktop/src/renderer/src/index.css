@@ -28,6 +28,11 @@
 @custom-variant hover (&:hover);
 
 @theme {
+  /* Bundled Inter for the shell, with the Omarchy Nerd Font catching the
+     private-use glyphs omp puts in session titles (Tern draws them with the
+     same face). OpenMoji covers colour emoji. */
+  --font-sans: 'Inter Variable', 'OpenMoji Color', 'JetBrainsMono Nerd Font', 'Symbols Nerd Font Mono', system-ui, sans-serif;
+
   /* Semantic tokens — pi-theme/v1. Values here are the base dark defaults;
      the ThemeEngine overrides them on <html> at runtime. */
   --color-app: #0a0a0a;
@@ -94,7 +99,7 @@
 
   /* Tern's keycaps: flat, mono, hairline border. */
   kbd {
-    font-family: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+    font-family: 'JetBrains Mono Variable', 'JetBrains Mono', 'JetBrainsMono Nerd Font', ui-monospace, monospace;
     font-variant-numeric: tabular-nums;
     border-radius: var(--radius-sm);
   }
@@ -130,17 +135,17 @@
      so they keep scaling with the UI font-size setting. Monospace code/pre
      inside markdown is re-overridden below. */
   .font-chat {
-    font-family: var(--ui-font-family, 'Inter Variable', 'OpenMoji Color', system-ui, sans-serif);
+    font-family: var(--ui-font-family, 'Inter Variable', 'OpenMoji Color', 'JetBrainsMono Nerd Font', system-ui, sans-serif);
   }
 
   /* Bundled JetBrains Mono for command bodies and tool results. */
   .font-jetbrains {
-    font-family: 'JetBrains Mono Variable', 'JetBrains Mono', 'OpenMoji Color', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+    font-family: 'JetBrains Mono Variable', 'JetBrains Mono', 'JetBrainsMono Nerd Font', 'OpenMoji Color', ui-monospace, 'Cascadia Mono', Consolas, monospace;
   }
 
   /* Tern's metadata voice: compact, tracked-out mono labels for section heads. */
   .tern-label {
-    font-family: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+    font-family: 'JetBrains Mono Variable', 'JetBrains Mono', 'JetBrainsMono Nerd Font', 'OpenMoji Color', ui-monospace, monospace;
     font-size: 10px;
     font-weight: 500;
     letter-spacing: 0.14em;
@@ -182,7 +187,7 @@
   }
 
   .markdown-body {
-    font-family: var(--ui-font-family, 'Inter Variable', 'OpenMoji Color', system-ui, sans-serif);
+    font-family: var(--ui-font-family, 'Inter Variable', 'OpenMoji Color', 'JetBrainsMono Nerd Font', system-ui, sans-serif);
     font-size: 0.9375rem;
     line-height: 1.6;
     color: var(--color-primary);
@@ -270,7 +275,7 @@
     padding: 0.875em 1em;
     background: transparent;
     color: var(--color-primary);
-    font-family: 'JetBrains Mono Variable', 'JetBrains Mono', 'OpenMoji Color', 'Fira Code', 'Cascadia Code', monospace;
+    font-family: 'JetBrains Mono Variable', 'JetBrains Mono', 'JetBrainsMono Nerd Font', 'OpenMoji Color', 'Fira Code', 'Cascadia Code', monospace;
     font-size: 0.75rem;
     line-height: 1.6;
   }

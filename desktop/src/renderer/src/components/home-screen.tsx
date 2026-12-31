@@ -196,7 +196,7 @@ export function HomeInfoSummary({ compact }: { compact?: boolean }): React.JSX.E
                     onClick={() => void openWorkspace(ws.id)}
                     className="group flex w-full items-center gap-3 rounded-md border border-border bg-surface/40 px-3 py-2 text-left transition-colors hover:border-border-strong hover:bg-surface-hover/60"
                   >
-                    <Layers size={14} className="shrink-0" style={{ color: ws.color }} />
+                    <Layers size={14} className="shrink-0 text-accent-fg" />
                     <div className="min-w-0 flex-1">
                       <div className="truncate text-sm text-primary">{ws.name}</div>
                       <div className="truncate text-[11px] text-faint">{ws.path}</div>

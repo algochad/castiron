@@ -31,7 +31,7 @@ function projectLabel(workspace: Workspace): string {
 function ProjectIcon({ workspace, size = 14 }: { workspace: Workspace; size?: number }): React.JSX.Element {
   if (workspace.kind === 'repoSet') return <Boxes size={size} className="shrink-0 text-special" />
   if (workspace.kind === 'worktree') return <GitBranch size={size} className="shrink-0 text-special" />
-  return <Layers size={size} className="shrink-0" style={{ color: workspace.color }} />
+  return <Layers size={size} className="shrink-0 text-accent-fg" />
 }
 
 /**

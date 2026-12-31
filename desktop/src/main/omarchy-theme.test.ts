@@ -4,7 +4,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { DEFAULT_SETTINGS } from '../shared/default-settings'
 import { makeTempDir } from '../shared/temp-dir.test-helper'
-import { contrastRatio, mix, parseHex } from '../shared/theme/color'
+import { contrastRatio, mix, parseHex, stepLstar } from '../shared/theme/color'
 import { SYNTAX_KEYS, validateThemeFile } from '../shared/theme/theme-file'
 import type { SeedName, TokenName } from '../shared/theme/tokens'
 import {
@@ -80,7 +80,12 @@ test('builds a valid desktop theme from the active Omarchy palette', async () =>
   assert.doesNotThrow(() => validateThemeFile(theme))
   assert.equal(theme.name, 'Omarchy System')
   assert.equal(theme.kind, 'dark')
-  assert.equal(theme.seeds.app, '#2c2525')
+  // The page is Tern's first ladder step off the background (--bg-2), and the
+  // surfaces are the rest of its ladder: --bg-4 card, --bg-5 raised, --bg-6.
+  assert.equal(theme.seeds.app, '#282121')
+  assert.equal(theme.seeds.surface, stepLstar('#2c2525', 3.5))
+  assert.equal(theme.overrides?.card, stepLstar('#2c2525', 6.5))
+  assert.equal(theme.overrides?.elevated, stepLstar('#2c2525', 9.5))
   assert.equal(theme.seeds.text, '#e6d9db')
   // An accent that already stands out from the background is the theme's own.
   assert.equal(theme.seeds.accent, '#f38d70')
@@ -146,18 +151,28 @@ test('every text token clears its contrast floor, on dark and light palettes ali
     const theme = buildDesktopThemeFromOmarchy(palette)
     assert.ok(theme, name)
     const surface = theme.seeds.surface
-    const card = mix(surface, theme.seeds.text, 0.06)
+    const card = theme.overrides?.card ?? mix(surface, theme.seeds.text, 0.06)
     const value = (token: TokenName): string =>
       theme.overrides?.[token] ?? theme.seeds[token === 'primary' ? 'text' : token as SeedName]!
     const floors: [TokenName, number][] = [
       // The theme's own foreground is kept as is; it only has to be legible.
-      ['primary', 4.5], ['secondary', 7], ['muted', 4.5], ['dim', 3.5], ['faint', 3.5],
+      // Tern's tiers: secondary and meta (muted) read at 4.5 on every surface,
+      // dim is the faint tier and faint is only for placeholders.
+      ['primary', 4.5], ['secondary', 4.5], ['muted', 4.5], ['dim', 3.5], ['faint', 2.3],
       ['accent-fg', 4.5], ['success', 4.5], ['warning', 4.5], ['error', 4.5], ['info', 4.5], ['special', 4.5],
     ]
     for (const [token, floor] of floors) {
       const ratio = contrastRatio(value(token), card)
       assert.ok(ratio !== null && ratio >= floor, `${name}: ${token} ${value(token)} on ${card} is ${ratio?.toFixed(2)}`)
     }
+    // Every tier stays a step above the one below it instead of collapsing.
+    const ratios = (['secondary', 'muted', 'dim', 'faint'] as const).map((token) => contrastRatio(value(token), card) ?? 0)
+    for (let tier = 1; tier < ratios.length; tier++) {
+      assert.ok(ratios[tier - 1] > ratios[tier], `${name}: text tier ${tier} collapsed`)
+    }
+    // Hover borders are their own shade, not the resting one again.
+    assert.notEqual(theme.overrides!['border-strong-hover'], theme.overrides!['border-strong'], `${name}: border hover`)
+    assert.ok((contrastRatio(theme.overrides!['border-strong-hover']!, theme.seeds.app) ?? 0) > 3, `${name}: border hover`)
     assert.ok((contrastRatio(theme.overrides!['border-strong']!, theme.seeds.app) ?? 0) >= 3, `${name}: border-strong`)
     assert.ok((contrastRatio(theme.seeds.accent, theme.seeds.app) ?? 0) >= 3, `${name}: accent fill`)
     for (const key of SYNTAX_KEYS) {
@@ -200,7 +215,7 @@ test('falls back to colors.toml when no rendered omp.json exists', async () => {
   const theme = buildDesktopThemeFromOmarchy(palette)
   assert.ok(theme)
   assert.equal(theme.kind, 'light')
-  assert.equal(theme.seeds.app, '#f5efe0')
+  assert.equal(theme.seeds.app, stepLstar('#f5efe0', -3.5))
   assert.equal(theme.seeds.accent, '#c84b31')
   // The theme's green is too light on its own background, so it is darkened.
   assert.notEqual(theme.seeds.success, '#4f8f3a')

@@ -8,7 +8,7 @@ export function uiFontStack(family: string): string {
       ? `\\${code.toString(16)} `
       : char
   }).join('')
-  return `"${escaped}", 'OpenMoji Color', system-ui, sans-serif`
+  return `"${escaped}", 'OpenMoji Color', 'JetBrainsMono Nerd Font', 'Symbols Nerd Font Mono', system-ui, sans-serif`
 }
 
 export function applyUiFont(family: string): void {

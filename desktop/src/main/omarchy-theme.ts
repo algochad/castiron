@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { DEFAULT_SETTINGS } from '../shared/default-settings'
 import { tEnglish } from '../shared/i18n'
 import type { AppSettings } from '../shared/ipc-contracts'
-import { isLight, mix, parseHex, toHex, withContrast } from '../shared/theme/color'
+import { contrastRatio, isLight, mix, parseHex, stepLstar, toHex, withContrast } from '../shared/theme/color'
 import {
   THEME_SCHEMA_V1, isThemeColor, validateThemeFile,
   type SyntaxKey, type ThemeFile,
@@ -155,7 +155,20 @@ const CONTRAST = {
   secondary: 3.5,
   /** Controls and focus rings, which WCAG 1.4.11 puts at 3:1. */
   control: 3,
+  /** Disabled text and placeholders, the tier Tern gives 2.3:1. */
+  faint: 2.3,
 } as const
+
+/**
+ * Tern's surface ladder: CIE L* steps from the theme background for the
+ * sunken field, page, pane, card, raised card and popover face (dark then
+ * light). Mirrors `LADDER` in Tern's themes.rs so the desktop shell's surfaces
+ * sit where Tern's own chrome paints its background and tab bar.
+ */
+const SURFACE_LADDER: Record<OmarchyThemeKind, readonly number[]> = {
+  dark: [-2.5, -2.0, 0.0, 3.5, 6.5, 9.5],
+  light: [-4.5, -3.5, 0.0, -1.8, -3.6, -2.0],
+}
 
 /** Squared RGB distance under which two palette colours read as the same hue. */
 const SAME_HUE_DISTANCE_SQ = 48 * 48
@@ -193,13 +206,37 @@ export function buildDesktopThemeFromOmarchy(palette: OmarchyPalette): ThemeFile
   const foregroundRgb = parseHex(foreground)
   if (!backgroundRgb || !foregroundRgb) return null
 
-  const app = toHex(backgroundRgb)
+  const backgroundHex = toHex(backgroundRgb)
   const text = toHex(foregroundRgb)
-  const surface = mix(app, text, 0.06)
-  // Text sits on the app background, on panels and on cards alike; the card is
-  // the lightest of the three, so it is the one to measure against.
-  const card = mix(surface, text, 0.06)
-  const readable = (color: string | undefined, floor: number, against: string = card): string | undefined =>
+  // Tern's surface ladder: the page, pane, cards and popover faces are L*
+  // steps off the theme background (its --bg-2 … --bg-6), so the shell's
+  // surfaces line up with Tern's chrome instead of inventing their own mixes.
+  const ladder = SURFACE_LADDER[palette.kind].map((step, index) =>
+    index === 2 ? backgroundHex : stepLstar(backgroundHex, step))
+  const app = ladder[1]
+  const pane = ladder[2]
+  const surface = ladder[3]
+  const card = ladder[4]
+  const elevated = ladder[5]
+  // Chrome text reads on the page, the pane, the card and the popover; the
+  // surface it reads worst on is the one every floor is measured against.
+  const surfaces = [ladder[1], ladder[2], ladder[3], ladder[5]]
+  const worstGround = surfaces.reduce((worst, on) =>
+    (contrastRatio(on, text) ?? 0) < (contrastRatio(worst, text) ?? 0) ? on : worst)
+  const legible = (color: string): string =>
+    surfaces.reduce((value, on) => withContrast(value, on, CONTRAST.text), color)
+  // A tier strengthened to stay above the one below it on every surface,
+  // Tern's `above()`.
+  const above = (candidate: string, below: string): string => {
+    const stronger = surfaces.reduce((value, on) => {
+      const ceiling = Math.max(contrastRatio('#000000', on) ?? 1, contrastRatio('#ffffff', on) ?? 1)
+      return withContrast(value, on, Math.min((contrastRatio(below, on) ?? 1) + 0.35, ceiling))
+    }, candidate)
+    return surfaces.every((on) => (contrastRatio(stronger, on) ?? 0) >= (contrastRatio(below, on) ?? 0))
+      ? stronger
+      : below
+  }
+  const readable = (color: string | undefined, floor: number, against: string = worstGround): string | undefined =>
     color === undefined ? undefined : withContrast(color, against, floor)
   // A background that keeps the text colour readable on top of it.
   const under = (color: string): string => withContrast(color, text, CONTRAST.text)
@@ -229,28 +266,34 @@ export function buildDesktopThemeFromOmarchy(palette: OmarchyPalette): ThemeFile
   const accentText = readable(accentFill, CONTRAST.text) ?? accentFill
   const border = mix(app, text, 0.18)
   const borderStrong = withContrast(mix(app, text, 0.3), app, CONTRAST.control)
-  const comment = readable(mix(text, app, 0.5), CONTRAST.secondary, surface) ?? text
-  const muted = readable(mix(text, app, 0.35), CONTRAST.text) ?? text
-  const dim = readable(mix(text, app, 0.52), CONTRAST.secondary) ?? text
-  const faint = readable(mix(text, app, 0.65), CONTRAST.secondary) ?? text
+  const borderStrongHover = withContrast(mix(app, text, 0.6), app, CONTRAST.control)
+  const comment = readable(mix(text, backgroundHex, 0.5), CONTRAST.secondary, surface) ?? text
+  // Tern's text tiers: meta (muted) reads at 4.5 on every surface, secondary
+  // stays a step above it, dim is the faint tier and faint is for placeholders.
+  const muted = legible(mix(text, backgroundHex, 0.34))
+  const secondary = above(legible(mix(text, backgroundHex, 0.25)), muted)
+  const dim = readable(mix(text, backgroundHex, 0.52), CONTRAST.secondary) ?? text
+  const faint = readable(mix(text, backgroundHex, 0.65), CONTRAST.faint) ?? text
 
   const seeds = { app, surface, text, accent: accentFill, success, warning, error }
 
   const overrides: Partial<Record<TokenName, string>> = {
-    secondary: readable(mix(text, app, 0.12), 7) ?? text,
+    card,
+    elevated,
+    secondary,
     muted,
     dim,
     faint,
     border,
     'border-strong': borderStrong,
-    'border-strong-hover': withContrast(mix(app, text, 0.42), app, CONTRAST.control),
+    'border-strong-hover': borderStrongHover,
     focus: accentFill,
     'accent-hover': shade(accentFill),
     'accent-fg': accentText,
     'error-hover': shade(error),
     info,
     special,
-    'chat-column': app,
+    'chat-column': pane,
     'chat-column-border': border,
     scrollbar: border,
     'scrollbar-hover': borderStrong,
