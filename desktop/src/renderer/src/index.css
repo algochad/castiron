@@ -71,6 +71,15 @@
   --color-scrollbar-hover: #3a3a3a;
   --color-md-code: #60a5fa;
   --color-md-pre-bg: #0d1117;
+
+  /* Tern's tight, workstation-like corners: crisp controls, hairline cards. */
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 4px;
+  --radius-xl: 5px;
+  --radius-2xl: 6px;
+  --radius-3xl: 8px;
 }
 
 /* ─── Scrollbars ─────────────────────────────────────────────────────────── */
@@ -79,6 +88,15 @@
 @layer base {
   body {
     font-family: var(--ui-font-family, var(--font-sans));
+    font-feature-settings: "cv11", "ss01";
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Tern's keycaps: flat, mono, hairline border. */
+  kbd {
+    font-family: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    border-radius: var(--radius-sm);
   }
 
   * {
@@ -118,6 +136,16 @@
   /* Bundled JetBrains Mono for command bodies and tool results. */
   .font-jetbrains {
     font-family: 'JetBrains Mono Variable', 'JetBrains Mono', 'OpenMoji Color', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  }
+
+  /* Tern's metadata voice: compact, tracked-out mono labels for section heads. */
+  .tern-label {
+    font-family: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-muted);
   }
 
   /* Chat center column: themable via tokens; defaults track the app background

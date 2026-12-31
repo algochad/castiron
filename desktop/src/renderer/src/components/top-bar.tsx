@@ -57,7 +57,7 @@ export function TopBar(): React.JSX.Element {
   const setCurrentView = useAppStore((state) => state.setCurrentView)
 
   return (
-    <header className="flex h-11 shrink-0 items-center gap-1.5 border-b border-border bg-app px-2">
+    <header className="flex h-10 shrink-0 items-center gap-1 border-b border-border bg-app px-2">
       <button
         type="button"
         onClick={toggleSidebar}
@@ -146,7 +146,7 @@ function SessionStrip(): React.JSX.Element | null {
           return (
             <div
               key={runtime.runtimeId}
-              className="flex min-w-0 max-w-[240px] shrink-0 items-center gap-1.5 rounded-md bg-card px-2 py-1 text-xs text-primary"
+              className="flex min-w-0 max-w-[240px] shrink-0 items-center gap-1.5 rounded-md border border-border bg-surface px-2 py-1 text-xs text-primary"
             >
               <SessionRuntimeIndicator runtime={runtime} />
               <SessionNameInput
@@ -199,12 +199,12 @@ function SessionStrip(): React.JSX.Element | null {
               ])
             }}
             className={clsx(
-              'group relative flex min-w-0 max-w-[240px] shrink-0 items-stretch rounded-md text-xs transition-colors',
+              'group relative flex min-w-0 max-w-[240px] shrink-0 items-stretch rounded-md border border-transparent text-xs transition-colors',
               active
-                ? 'bg-card text-primary'
+                ? 'border-border bg-surface text-primary'
                 : paneSlot !== undefined
-                  ? 'bg-card/50 text-secondary hover:bg-highlight'
-                  : 'text-muted hover:bg-highlight hover:text-secondary'
+                  ? 'bg-surface/50 text-secondary hover:bg-surface'
+                  : 'text-muted hover:bg-surface/60 hover:text-secondary'
             )}
           >
             <button

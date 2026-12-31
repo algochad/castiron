@@ -554,7 +554,7 @@ export function Sidebar(): React.JSX.Element {
       {/* Header */}
       <div className="flex h-11 shrink-0 items-center gap-2 px-3">
         <CastIronLogo className="h-5 w-5 shrink-0" />
-        <span className="min-w-0 flex-1 truncate text-sm font-semibold tracking-tight text-primary">
+        <span className="min-w-0 flex-1 truncate text-[13px] font-semibold tracking-tight text-primary">
           {PI_DESKTOP_PRODUCT_NAME}
         </span>
         <button
@@ -587,22 +587,22 @@ export function Sidebar(): React.JSX.Element {
           type="button"
           onClick={() => void startNewSession()}
           disabled={!activeWorkspace}
-          className="group flex w-full items-center gap-2 rounded-lg bg-accent px-3 py-2 text-sm font-medium text-on-accent shadow-sm shadow-accent/20 transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50"
+          className="group flex w-full items-center gap-2 rounded-md border border-border-strong bg-surface px-2.5 py-1.5 text-[13px] font-medium text-primary transition-colors hover:border-accent hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus disabled:cursor-not-allowed disabled:opacity-50"
           title={
             activeWorkspace
               ? t('sidebar.newSessionButton.titleWithShortcut')
               : t('sidebar.newSessionButton.titleNoProject')
           }
         >
-          <Plus size={15} className="shrink-0 transition-transform group-hover:rotate-90" />
+          <Plus size={14} className="shrink-0 text-accent-fg transition-transform group-hover:rotate-90" />
           <span className="flex-1 text-start">{t('sidebar.newSessionButton.label')}</span>
-          <kbd className="rounded border border-on-accent/20 bg-on-accent/10 px-1.5 py-0.5 text-[10px] font-medium text-on-accent/75">{t('sidebar.newSessionButton.shortcutKbd')}</kbd>
+          <kbd className="border border-border bg-app px-1.5 py-0.5 text-[10px] font-medium text-muted">{t('sidebar.newSessionButton.shortcutKbd')}</kbd>
         </button>
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={() => setTaskLauncherOpen(true)}
-            className="flex h-7 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md border border-border bg-surface/60 px-2 text-xs text-secondary transition-colors hover:bg-surface-hover hover:text-primary"
+            className="flex h-7 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md border border-border bg-transparent px-2 text-xs text-secondary transition-colors hover:border-border-strong hover:bg-surface hover:text-primary"
             title={t('sidebar.nav.newTaskTitle', { agent: activeEngineLabel })}
           >
             <Zap size={13} className="shrink-0 text-accent-fg" />
@@ -622,7 +622,7 @@ export function Sidebar(): React.JSX.Element {
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t('sidebar.search.placeholder')}
             aria-label={t('sidebar.search.placeholder')}
-            className="h-8 w-full rounded-lg border border-border bg-surface/60 ps-7 pe-7 text-xs text-primary placeholder:text-faint focus:border-focus focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            className="h-7 w-full rounded-md border border-border bg-app ps-7 pe-7 text-xs text-primary placeholder:text-faint focus:border-focus focus:outline-none [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
             <button
@@ -702,7 +702,7 @@ export function Sidebar(): React.JSX.Element {
       {/* Sessions */}
       <div className="flex min-h-0 flex-1 flex-col border-t border-border pt-2">
         <div className="flex shrink-0 items-center justify-between gap-2 px-3 pb-1">
-          <span className="min-w-0 truncate text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+          <span className="tern-label min-w-0 truncate">
             {activeWorkspace
               ? t('sidebar.recentSessions.headingWithProject', { project: activeWorkspace.name })
               : t('sidebar.recentSessions.headingNoProject')}
@@ -819,10 +819,10 @@ function SidebarItem({
       onClick={onClick}
       title={title}
       className={clsx(
-        'flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus',
+        'flex w-full items-center gap-2 rounded-md border border-transparent px-2 py-1.5 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus',
         active
-          ? 'bg-card text-primary'
-          : 'text-muted hover:bg-highlight hover:text-secondary'
+          ? 'border-border bg-surface text-primary shadow-[inset_2px_0_0_0_var(--color-accent)]'
+          : 'text-muted hover:bg-surface/60 hover:text-secondary'
       )}
     >
       {icon}

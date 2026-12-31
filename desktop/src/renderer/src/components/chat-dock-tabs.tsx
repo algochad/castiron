@@ -23,7 +23,7 @@ export function ChatDockTabs(): React.JSX.Element {
   const runningSubagents = useAppStore((state) => countRunningSubagentTasks(state.subagentTasks))
 
   return (
-    <div className="flex h-9 shrink-0 items-center gap-0.5 border-b border-border px-1.5">
+    <div className="flex h-8 shrink-0 items-center gap-0.5 border-b border-border bg-app px-1.5">
       <div role="tablist" aria-label={t('chat.dock.tabsAriaLabel')} className="flex min-w-0 flex-1 items-center gap-0.5">
         {DOCK_TABS.map(({ panel, icon: Icon, labelKey }) => {
           const label = t(labelKey)
@@ -39,10 +39,10 @@ export function ChatDockTabs(): React.JSX.Element {
               title={badge > 0 ? t('chat.toolbar.subagentsRunning', { count: badge }) : label}
               aria-label={label}
               className={clsx(
-                'relative flex h-7 min-w-0 items-center gap-1.5 rounded-md px-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus',
+                'relative flex h-full min-w-0 items-center gap-1.5 px-2 font-mono text-[11px] transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-focus',
                 active
-                  ? 'bg-card text-primary'
-                  : 'text-muted hover:bg-highlight hover:text-secondary'
+                  ? 'text-primary shadow-[inset_0_-2px_0_0_var(--color-accent)]'
+                  : 'text-muted hover:text-secondary'
               )}
             >
               <Icon size={14} className="shrink-0" />
