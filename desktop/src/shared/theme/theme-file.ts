@@ -38,7 +38,7 @@ export class ThemeValidationError extends Error {
 const HEX_COLOR = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
 const RGB_COLOR = /^rgba?\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*(?:,\s*(?:0|1|0?\.\d+|1\.0+)\s*)?\)$/
 
-function isColorValue(value: unknown): value is string {
+export function isThemeColor(value: unknown): value is string {
   return typeof value === 'string' &&
     (value === 'transparent' || HEX_COLOR.test(value) || RGB_COLOR.test(value))
 }
@@ -56,7 +56,7 @@ function requireColorMap(
       throw new ThemeValidationError(t('errors.theme.unknownKey', { label, key }))
     }
     const value = record[key]
-    if (!isColorValue(value)) {
+    if (!isThemeColor(value)) {
       throw new ThemeValidationError(t('errors.theme.notValidColor', { label, key }))
     }
     validated[key] = value

@@ -54,6 +54,7 @@ export { loadAppSettings, saveAppSettings } from './ipc/settings'
 export interface IpcRegistration {
   terminals: WorkspaceTerminals
   requestWorkspaceActivation(intent: WorkspaceActivationIntent): void
+  announceThemes(): Promise<void>
 }
 
 export function registerIpcHandlers(
@@ -127,7 +128,7 @@ export function registerIpcHandlers(
   })
   quickChat.register(router)
   for (const pane of splitPanes) pane.register(router)
-  registerThemeHandlers((themes) => quickChat.updateThemes(themes))
+  const themeHandlers = registerThemeHandlers((themes) => quickChat.updateThemes(themes))
 
   // Router construction, the dialog-answer channels, the pending-prompt
   // flush/get pair and the two workspace hooks all live in extension-ui-ipc.ts
@@ -150,5 +151,9 @@ export function registerIpcHandlers(
   return {
     terminals: ctx.terminalService,
     requestWorkspaceActivation: (intent) => requestWorkspaceActivation(ctx, windowControls, intent),
+    announceThemes: async () => {
+      const themes = await themeHandlers.announceThemes()
+      ctx.broadcast(IPC_CHANNELS.EVENT_THEMES_CHANGED, themes)
+    },
   }
 }

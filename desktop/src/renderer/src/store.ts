@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { applyThemeSettings, rememberBootTheme, setUserThemes, watchSystemTheme } from './utils/theme'
+import { applyTheme, applyThemeSettings, rememberBootTheme, setUserThemes, watchSystemTheme } from './utils/theme'
 import { applyLanguageSetting } from './i18n'
 import { applyUiFont } from './utils/ui-font'
 import { unsavedSettingsDraft } from './utils/settings-autosave'
@@ -1642,6 +1642,8 @@ const customModelsLoads = createStaleGuard()
 // The startup check can end after a Check again; only the newest result is kept.
 const gitAvailabilityLoads = createStaleGuard()
 
+let userThemesSubscribed = false
+
 export const useAppStore = create<AppState & AppActions>((set, get) => ({
   // ─── Initial State ────────────────────────────────────────────────────
 
@@ -3105,6 +3107,17 @@ export const useAppStore = create<AppState & AppActions>((set, get) => ({
         const state = get()
         return state.settingsDraft.theme ?? state.settings?.theme ?? 'system'
       })
+      // Main rewrites the omitted Omarchy theme file when the active Omarchy
+      // theme switches; refresh the registry and re-apply what is on screen.
+      if (!userThemesSubscribed && typeof window.piDesktop.themes?.onChanged === 'function') {
+        userThemesSubscribed = true
+        window.piDesktop.themes.onChanged((themes) => {
+          setUserThemes(themes)
+          const state = get()
+          applyTheme(state.settingsDraft.theme ?? state.settings?.theme ?? 'system')
+          if (state.settings) rememberBootTheme(state.settings)
+        })
+      }
 
       // Apply font size
       document.documentElement.style.fontSize = `${settings.fontSize}px`

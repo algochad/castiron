@@ -67,6 +67,7 @@ import type {
   RendererErrorRecord,
   GitAvailability,
   ThemesListResult,
+  UserThemeRecord,
   ThemeImportResult,
   ThemeExportResult,
   ThemeGalleryResult,
@@ -259,6 +260,8 @@ interface PiDesktopAPI {
     galleryImage(url: string): Promise<ThemeGalleryImageResult>
     /** Native window background, as a computed `rgb()`/`rgba()` color. */
     setWindowBackground(color: string): Promise<void>
+    /** Main announces the fresh user-theme list after files change on disk. */
+    onChanged(listener: (themes: UserThemeRecord[]) => void): () => void
   }
 
   // Workspace management
@@ -748,6 +751,13 @@ const api: PiDesktopAPI = {
     gallery: () => ipcRenderer.invoke(IPC_CHANNELS.THEMES_GALLERY_LIST),
     galleryImage: (url) => ipcRenderer.invoke(IPC_CHANNELS.THEMES_GALLERY_IMAGE, url),
     setWindowBackground: (color) => ipcRenderer.invoke(IPC_CHANNELS.THEMES_SET_WINDOW_BACKGROUND, color),
+    onChanged: (callback) => {
+      const handler = (_event: Electron.IpcRendererEvent, themes: UserThemeRecord[]) => callback(themes)
+      ipcRenderer.on(IPC_CHANNELS.EVENT_THEMES_CHANGED, handler)
+      return () => {
+        ipcRenderer.removeListener(IPC_CHANNELS.EVENT_THEMES_CHANGED, handler)
+      }
+    },
   },
 
   workspace: {

@@ -107,6 +107,12 @@ bash scripts/install-local-linux.sh
 That installs **CastIron Desktop** under `~/.local/lib/castiron-desktop`,
 with a `castiron-desktop` command and an application-menu launcher.
 
+On Omarchy, the desktop follows the active Omarchy theme like the CLI: it
+renders `~/.local/state/omarchy/current/theme/omp.json` (or `pi.json` /
+`colors.toml`) into the `Omarchy System` user theme, selects it on first launch
+when you have not chosen a theme, and updates live when `omarchy theme set`
+switches themes.
+
 ## The Nexum provider
 
 ```sh

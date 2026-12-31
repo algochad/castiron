@@ -23,6 +23,7 @@ import {
   configureGuiDataDir,
   getCanonicalUserDataDir,
   getExternalGuiDataDir,
+  getGuiDataDir,
   migrateLegacyGuiData,
   usesOwnInstanceLock,
 } from './app-data-paths'
@@ -47,6 +48,7 @@ import { WINDOW_BACKGROUND_COLOR } from './window-appearance'
 import { configureSessionClaims, SESSION_CLAIMS_DIR_NAME } from './session-claims'
 import { destroyQuickChatWindow, getQuickChatWindow, hideQuickChatWindow, isQuickChatOpenRequested, setQuickChatQuittingHandler, toggleQuickChatWindow } from './quick-chat-window'
 import { watchWindowZoomKeys } from './window-zoom'
+import { isDefaultThemeSettings, startOmarchyThemeWatcher, syncOmarchyTheme } from './omarchy-theme'
 
 // First, before anything spawns: Windows must never run a program from the
 // working directory (usually the workspace) when it is started by bare name.
@@ -103,6 +105,7 @@ function getAppIconPath(): string {
 
 let workspaceManager: WorkspaceManager | null = null
 let ipcRegistration: IpcRegistration | null = null
+let stopOmarchyThemeWatcher: (() => void) | null = null
 // A second launch's folder that arrived before the IPC handlers existed.
 let pendingLaunchWorkspacePath: string | null = null
 
@@ -678,6 +681,17 @@ app.whenReady().then(async () => {
   applyOmpLaunchArgs(settings.defaultArgs)
   setRoleDefaults(settings.ompModelRoles)
 
+  // Follow the active Omarchy theme like the castiron CLI: render its palette
+  // into a desktop user theme before the window loads the theme list, and pick
+  // it when the user has not chosen a theme.
+  const userThemesDir = join(getGuiDataDir(), 'themes')
+  try {
+    const synced = await syncOmarchyTheme(userThemesDir)
+    if (synced && isDefaultThemeSettings(settings)) await saveAppSettings({ theme: synced.id })
+  } catch (error) {
+    appLog.warn('theme', 'Failed to sync the Omarchy theme', error)
+  }
+
   // Before the menu, window, and tray exist, so they are built in the saved language.
   applyLanguageSetting(settings.language)
 
@@ -713,6 +727,16 @@ app.whenReady().then(async () => {
 
   // Create main window
   createMainWindow()
+
+  // Live-follow Omarchy theme switches while the app stays open.
+  stopOmarchyThemeWatcher = startOmarchyThemeWatcher({
+    themesDir: userThemesDir,
+    onChange: () => {
+      void ipcRegistration?.announceThemes().catch((error) => {
+        appLog.warn('theme', 'Failed to announce the Omarchy theme change', error)
+      })
+    },
+  })
 
   // System tray: inject deps once, then enable it if the setting is on. The
   // one-time "still running" hint reads/persists via app settings.
@@ -814,6 +838,8 @@ app.on('will-quit', (event) => {
   activityStatsStore.flushSync()
   appLog.flushSync()
   ipcRegistration?.terminals.stopAll()
+  stopOmarchyThemeWatcher?.()
+  stopOmarchyThemeWatcher = null
   // Windows: GUI-owned Pi TEMP does not get OS cleanup — wipe on quit.
   cleanupPiChildTempDir()
 })

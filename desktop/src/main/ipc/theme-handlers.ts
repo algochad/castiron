@@ -28,10 +28,17 @@ export function themesDir(): string {
   return join(getGuiDataDir(), THEMES_DIR_NAME)
 }
 
+export interface ThemeHandlers {
+  /** Re-reads the user themes directory and hands the list to onThemesChanged. */
+  announceThemes(): Promise<UserThemeRecord[]>
+}
+
 /** `onThemesChanged` gets the new list after each save, delete or install. */
-export function registerThemeHandlers(onThemesChanged: (themes: UserThemeRecord[]) => void): void {
-  async function announceThemes(): Promise<void> {
-    onThemesChanged((await listUserThemes(themesDir())).themes)
+export function registerThemeHandlers(onThemesChanged: (themes: UserThemeRecord[]) => void): ThemeHandlers {
+  async function announceThemes(): Promise<UserThemeRecord[]> {
+    const themes = (await listUserThemes(themesDir())).themes
+    onThemesChanged(themes)
+    return themes
   }
 
   // ─── Themes ─────────────────────────────────────────────────────────────
@@ -139,4 +146,6 @@ export function registerThemeHandlers(onThemesChanged: (themes: UserThemeRecord[
       return { ok: false, error: error instanceof Error ? error.message : String(error) }
     }
   })
+
+  return { announceThemes }
 }

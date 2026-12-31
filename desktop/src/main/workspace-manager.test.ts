@@ -2318,6 +2318,43 @@ test('an OMP clone that holds an entry the original lacks is kept', async () => 
   })
 })
 
+test('an OMP clone that adds only session lifecycle markers is discarded', async () => {
+  await freshDataDir()
+
+  await withSessionStores(async (roots) => {
+    await withOtherPiDesktop(async (otherApp) => {
+      const { trashed, trashItem } = recordingTrash()
+      await withManager(async (mgr) => {
+        const workspace = await mgr.createWorkspace('Alpha', await project())
+        const turn = { type: 'message', id: 'entry-1', message: { role: 'user', content: 'hi' } }
+        const origPath = await storedSession(roots.omp, '2026-12-14_orig-life.jsonl', { type: 'session', id: 'orig-life' }, turn)
+        const clonePath = await storedSession(
+          roots.omp,
+          '2026-12-14_clone-life.jsonl',
+          { type: 'session', id: 'clone-life', parentSession: 'orig-life', continuationOf: 'orig-life' },
+          turn,
+          { type: 'custom', customType: 'session_activation', id: 'activation-1', parentId: 'entry-1' },
+          { type: 'custom', customType: 'session_exit', id: 'exit-1', parentId: 'activation-1' },
+        )
+
+        const runtime = await mgr.activateSession(workspace.id, origPath)
+        const manager = mgr.getActivePiManager()
+        assert.ok(manager)
+        fakePiProcess(manager, 966, 'stopped')
+        reportsSessionFile(manager, clonePath, 'clone-life')
+
+        const refused = await mgr.startSessionRuntime(runtime.runtimeId, { sessionPath: origPath })
+        assert.deepEqual(trashed, [clonePath], 'lifecycle markers are not new conversation work')
+        assert.equal(existsSync(clonePath), false, 'the clone without new work is removed')
+        assert.equal(existsSync(origPath), true, 'the original session is untouched')
+        assert.equal(refused.status, 'error')
+        assert.equal(refused.error, t('errors.session.openInAnotherProcess'))
+        otherApp.release(origPath)
+      }, trashItem)
+    })
+  })
+})
+
 test('an OMP clone stays on disk when the trash refuses it', async () => {
   await freshDataDir()
 

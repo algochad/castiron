@@ -211,11 +211,29 @@ async function isOmpContinuationClone(clonePath: string, requestedPath: string):
 /** Record type of the header line that opens every session file. */
 const SESSION_HEADER_TYPE = 'session'
 
-/** Ids of the entries after a session file's header; null when one entry has no id. */
+/**
+ * OMP writes a process-lifecycle marker into a session when an agent opens
+ * and leaves it. A continuation clone always carries its own `session_exit`
+ * (and often `session_activation`) that the original never received — those
+ * markers are not conversation work.
+ */
+const SESSION_LIFECYCLE_CUSTOM_TYPES: Readonly<Record<string, true>> = {
+  session_activation: true,
+  session_exit: true,
+}
+
+/** Ids of the conversation entries after a session header; null when one entry has no id. */
 async function sessionEntryIds(sessionPath: string): Promise<Set<string> | null> {
   const ids = new Set<string>()
   for await (const { record } of streamJsonlRecords(sessionPath)) {
     if (record.type === SESSION_HEADER_TYPE) continue
+    if (
+      record.type === 'custom' &&
+      typeof record.customType === 'string' &&
+      SESSION_LIFECYCLE_CUSTOM_TYPES[record.customType] === true
+    ) {
+      continue
+    }
     if (typeof record.id !== 'string') return null
     ids.add(record.id)
   }
