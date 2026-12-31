@@ -3,7 +3,6 @@ export const WORKSPACE_LAYOUT_STORAGE_KEY = 'pi-desktop.workspace-layout'
 /** Focus mode masks the usual layout; exiting it restores the user's choices. */
 export interface WorkspaceLayout {
   sidebarOpen: boolean
-  sessionTabsVisible: boolean
   focusMode: boolean
 }
 
@@ -17,14 +16,13 @@ export function readWorkspaceLayout(): WorkspaceLayout {
   }
   return {
     sidebarOpen: saved?.sidebarOpen !== false,
-    sessionTabsVisible: saved?.sessionTabsVisible !== false,
     focusMode: saved?.focusMode === true,
   }
 }
 
 export function toggleWorkspaceLayout(state: WorkspaceLayout, item: keyof WorkspaceLayout): WorkspaceLayout {
-  const { sidebarOpen, sessionTabsVisible, focusMode } = state
-  const next = { sidebarOpen, sessionTabsVisible, focusMode }
+  const { sidebarOpen, focusMode } = state
+  const next = { sidebarOpen, focusMode }
   if (focusMode && item !== 'focusMode') {
     // A request to show a masked panel (e.g. Ctrl+B) must open it on the first press.
     next.focusMode = false

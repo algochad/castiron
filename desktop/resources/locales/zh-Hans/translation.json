@@ -90,12 +90,8 @@
     },
     "draftRecoveryFailed": "无法在此设备上读取或保存草稿。请在关闭前复制草稿。",
     "emptyState": {
-      "chooseProject": "选择一个项目 — 发送消息后 {{agent}} 即会启动。",
       "pickProject": "选择一个项目，并描述你想要完成的内容。",
-      "startFailed": "启动 {{agent}} 失败。请检查设置。",
-      "starting": "正在启动 {{agent}} 智能体…",
-      "title": "要让 {{agent}} 处理什么？",
-      "waitingOnEngine": "{{agent}} 已启动 — 正在等待引擎完成加载。本地模型可能需要一些时间…"
+      "title": "要让 {{agent}} 处理什么？"
     },
     "examples": {
       "debug": "帮我调试错误",
@@ -116,7 +112,6 @@
       "ariaLabel": "插入笔记",
       "titleWithShortcut": "插入笔记（Ctrl+Shift+P）"
     },
-    "loadingSession": "正在加载会话…",
     "mentionPopup": {
       "context": {
         "diff": "",
@@ -149,10 +144,6 @@
       "openFolder": "打开文件夹…",
       "yourHomeDirectory": "你的主目录"
     },
-    "reattached": {
-      "responseWillAppear": "回答完成后会立即显示在这里。",
-      "stillWorking": "{{agent}} 仍在该会话中工作。"
-    },
     "scrollToBottom": "滚动到底部",
     "search": {
       "closeWithShortcut": "关闭（Esc）",
@@ -180,7 +171,6 @@
       "title": "排队的消息"
     },
     "sendUnconfirmed": "此消息发送失败，但可能在连接断开前已送达智能体。再次发送前请先查看对话。",
-    "startingAgent": "正在启动智能体…",
     "stopButton": {
       "ariaLabel": "停止生成",
       "title": "停止",
@@ -1990,14 +1980,11 @@
     "selectPrompt": "选择一个技能以查看其 SKILL.md"
   },
   "splitPane": {
-    "add": "分屏：在旁边打开一个聊天",
     "close": "关闭窗格",
-    "full": "所有分屏窗格都已占用",
     "label": "分屏窗格：{{title}}",
     "move": "拖动以移动视图，或聚焦此处后使用左右方向键",
     "openBeside": "在旁边打开",
-    "showInMain": "在主视图中显示",
-    "shownBeside": "已在旁边打开。点击转到该窗格"
+    "showInMain": "在主视图中显示"
   },
   "ssh": {
     "auth": "SSH 身份验证失败。请检查账户并将密钥加载到 SSH 代理中。",
@@ -2159,6 +2146,9 @@
     "showTerminal": "显示终端",
     "steerQueued_other": "{{count}} 条引导已排队",
     "streaming": "流式输出中",
+    "ternMissing": "未安装 Tern",
+    "ternReady": "{{agent}} 已就绪",
+    "ternUnavailable": "Tern 不可用",
     "waitingOnPromptElsewhere": "{{agent}} 在另一个工作区有询问等待回应；切换过去作答"
   },
   "store": {
@@ -2569,8 +2559,7 @@
   "workspaceLayout": {
     "exitFocusMode": "退出专注模式",
     "focusMode": "专注模式",
-    "layout": "布局",
-    "sessionTabs": "会话标签页"
+    "layout": "布局"
   },
   "workspaceTabs": {
     "closeSessionTab": "关闭会话标签页",
@@ -2579,8 +2568,6 @@
     "newIsolatedTabTitle": "新建隔离 Git 标签页（需要 Git 项目）",
     "newLinkedTaskAriaLabel": "新建关联任务",
     "newLinkedTaskTitle": "新建跨多个仓库的关联任务",
-    "newSessionAriaLabel": "在此项目中新建会话",
-    "newSessionFallback": "新建会话",
-    "sessionTabTitleRenamable": "{{path}}\n\n双击重命名 · 右键查看操作"
+    "newSessionFallback": "新建会话"
   }
 }

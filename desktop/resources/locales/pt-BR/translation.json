@@ -90,12 +90,8 @@
     },
     "draftRecoveryFailed": "Não foi possível ler ou salvar este rascunho neste dispositivo. Copie o texto antes de fechar a janela.",
     "emptyState": {
-      "chooseProject": "Escolha um projeto. O {{agent}} inicia quando você envia a mensagem.",
       "pickProject": "Escolha um projeto e descreva o que você quer fazer.",
-      "startFailed": "Não foi possível iniciar o {{agent}}. Verifique as configurações.",
-      "starting": "Iniciando o agente {{agent}}…",
-      "title": "Em que o {{agent}} deve trabalhar?",
-      "waitingOnEngine": "O {{agent}} já iniciou. Aguardando o mecanismo terminar de carregar. Modelos locais podem demorar um pouco…"
+      "title": "Em que o {{agent}} deve trabalhar?"
     },
     "examples": {
       "debug": "Me ajude a depurar um erro",
@@ -116,7 +112,6 @@
       "ariaLabel": "Inserir nota",
       "titleWithShortcut": "Inserir nota (Ctrl+Shift+P)"
     },
-    "loadingSession": "Carregando sessão…",
     "mentionPopup": {
       "context": {
         "diff": "Anexar diff git não preparado",
@@ -149,10 +144,6 @@
       "openFolder": "Abrir pasta…",
       "yourHomeDirectory": "Sua pasta pessoal"
     },
-    "reattached": {
-      "responseWillAppear": "A resposta aparecerá aqui assim que estiver pronta.",
-      "stillWorking": "O {{agent}} ainda está trabalhando nesta sessão."
-    },
     "scrollToBottom": "Rolar até o fim",
     "search": {
       "closeWithShortcut": "Fechar (Esc)",
@@ -184,7 +175,6 @@
       "title": "Mensagens na fila"
     },
     "sendUnconfirmed": "O envio desta mensagem falhou, mas ela pode ter chegado ao agente antes de a conexão cair. Confira a conversa antes de enviá-la de novo.",
-    "startingAgent": "Iniciando agente…",
     "stopButton": {
       "ariaLabel": "Parar de gerar",
       "title": "Parar",
@@ -2064,14 +2054,11 @@
     "selectPrompt": "Selecione uma skill para ver o arquivo SKILL.md"
   },
   "splitPane": {
-    "add": "Visualização dividida: abrir um chat ao lado deste",
     "close": "Fechar painel",
-    "full": "Todos os painéis divididos estão em uso",
     "label": "Painel dividido: {{title}}",
     "move": "Arraste para mover a visão ou selecione o título e use as setas para a esquerda e para a direita",
     "openBeside": "Abrir ao lado",
-    "showInMain": "Mostrar na visualização principal",
-    "shownBeside": "Exibido ao lado. Clique para ir até o painel"
+    "showInMain": "Mostrar na visualização principal"
   },
   "ssh": {
     "auth": "A autenticação SSH falhou. Verifique a conta e carregue a chave no seu agente SSH.",
@@ -2249,6 +2236,9 @@
     "steerQueued_many": "{{count}} orientações na fila",
     "steerQueued_other": "{{count}} orientações na fila",
     "streaming": "recebendo resposta",
+    "ternMissing": "Tern não instalado",
+    "ternReady": "{{agent}} pronto",
+    "ternUnavailable": "Tern indisponível",
     "waitingOnPromptElsewhere": "{{agent}} aguarda uma resposta a um prompt em outro espaço de trabalho. Mude para ele para responder."
   },
   "store": {
@@ -2715,8 +2705,7 @@
   "workspaceLayout": {
     "exitFocusMode": "Sair do modo foco",
     "focusMode": "Modo foco",
-    "layout": "Layout",
-    "sessionTabs": "Abas de sessão"
+    "layout": "Layout"
   },
   "workspaceTabs": {
     "closeSessionTab": "Fechar aba da sessão",
@@ -2725,8 +2714,6 @@
     "newIsolatedTabTitle": "Nova aba isolada do Git (requer um projeto Git)",
     "newLinkedTaskAriaLabel": "Nova tarefa vinculada",
     "newLinkedTaskTitle": "Nova tarefa vinculada a vários repositórios",
-    "newSessionAriaLabel": "Nova sessão neste projeto",
-    "newSessionFallback": "Nova sessão",
-    "sessionTabTitleRenamable": "{{path}}\n\nClique duas vezes para renomear · Clique com o botão direito para ver as ações"
+    "newSessionFallback": "Nova sessão"
   }
 }

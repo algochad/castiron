@@ -213,9 +213,9 @@ test('file, review, terminal and sidebar shortcuts reveal and toggle their panel
   assert.equal(useAppStore.getState().sidebarOpen, true)
 })
 
-test('focus mode follows the active binding and a sidebar request reveals it without resetting the session strip', () => {
+test('focus mode follows the active binding and a sidebar request reveals it', () => {
   useAppStore.setState({
-    currentView: 'chat', workflowPanelOpen: false, sidebarOpen: false, sessionTabsVisible: true,
+    currentView: 'chat', workflowPanelOpen: false, sidebarOpen: false,
     settingsDraft: { shortcuts: { ...DEFAULT_SETTINGS.shortcuts, focusMode: 'Mod+Shift+J' } },
   })
   press(keyEvent({ key: 'B', code: 'KeyB', shiftKey: true }))
@@ -226,7 +226,6 @@ test('focus mode follows the active binding and a sidebar request reveals it wit
   const state = useAppStore.getState()
   assert.equal(state.focusMode, false)
   assert.equal(state.sidebarOpen, true)
-  assert.equal(state.sessionTabsVisible, true)
 })
 
 test('new session dispatches once, and its old binding stops working after remapping or disabling', async () => {

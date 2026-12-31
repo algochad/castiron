@@ -10,7 +10,6 @@ import { formatShortcut } from '../../../shared/keyboard-shortcuts'
 function LayoutMenu(): React.JSX.Element {
   const { t } = useTranslation()
   const sidebarOpen = useAppStore((state) => state.sidebarOpen)
-  const sessionTabsVisible = useAppStore((state) => state.sessionTabsVisible)
   const toggleLayout = useAppStore((state) => state.toggleLayout)
   const [open, setOpen] = useState(false)
   const panelId = useId()
@@ -57,15 +56,10 @@ function LayoutMenu(): React.JSX.Element {
           aria-label={t('workspaceLayout.layout')}
           className="absolute end-0 top-full z-50 mt-1 w-max min-w-44 max-w-[80vw] rounded-lg border border-border-strong bg-surface p-1 shadow-lg"
         >
-          {([
-            ['sidebarOpen', sidebarOpen, t('settings.shortcuts.sidebar')],
-            ['sessionTabsVisible', sessionTabsVisible, t('workspaceLayout.sessionTabs')],
-          ] as const).map(([item, checked, label]) => (
-            <label key={item} className="flex min-h-8 cursor-pointer items-center gap-2 rounded px-2 py-1 text-secondary hover:bg-surface-hover hover:text-primary">
-              <input type="checkbox" checked={checked} onChange={() => toggleLayout(item)} className="accent-accent" />
-              {label}
-            </label>
-          ))}
+          <label className="flex min-h-8 cursor-pointer items-center gap-2 rounded px-2 py-1 text-secondary hover:bg-surface-hover hover:text-primary">
+            <input type="checkbox" checked={sidebarOpen} onChange={() => toggleLayout('sidebarOpen')} className="accent-accent" />
+            {t('settings.shortcuts.sidebar')}
+          </label>
         </div>
       )}
     </div>

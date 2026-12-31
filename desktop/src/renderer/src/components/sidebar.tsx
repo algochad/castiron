@@ -38,6 +38,8 @@ import { formatRelativeTime } from '../utils/format-relative-time'
 import { SessionRuntimeIndicator } from './session-runtime-indicator'
 import { resolveRunSessionId } from '../utils/workflow-runs'
 import { useGlobalWorkflowOpen } from '../hooks'
+import { useTernStatus } from '../hooks/use-tern-status'
+import { ternStatusLabel } from '../utils/tern-status'
 import { OpenProjectButton } from './open-project-button'
 import { clampSidebarWidth, resolveSidebarWidth } from '../../../shared/sidebar-width'
 import { statusBarStatuses } from '../utils/extension-status-line'
@@ -155,6 +157,7 @@ export function Sidebar(): React.JSX.Element {
   const saveSidebarWidth = useAppStore((state) => state.saveSidebarWidth)
   const piStatus = useAppStore((state) => state.piStatus)
   const piPid = useAppStore((state) => state.piPid)
+  const ternStatus = useTernStatus()
 
   const { show: showMenu, ContextMenuComponent: SessionMenu } = useContextMenu()
 
@@ -536,14 +539,18 @@ export function Sidebar(): React.JSX.Element {
     older: t('sidebar.groups.older'),
   }
 
+  // The center view runs the agent in Tern now, so Tern's state leads; the Pi
+  // engine's status is the fallback while Tern has not answered yet.
   const engineStatus =
-    piStatus === 'running'
-      ? t('statusBar.piRunning', { agent: activeEngineLabel, pid: piPid })
-      : piStatus === 'starting'
-        ? t('statusBar.piStarting', { agent: activeEngineLabel })
-        : piStatus === 'error'
-          ? t('statusBar.piError', { agent: activeEngineLabel })
-          : t('statusBar.piStopped', { agent: activeEngineLabel })
+    ternStatus !== null
+      ? ternStatusLabel(ternStatus, activeEngineLabel, t)
+      : piStatus === 'running'
+        ? t('statusBar.piRunning', { agent: activeEngineLabel, pid: piPid })
+        : piStatus === 'starting'
+          ? t('statusBar.piStarting', { agent: activeEngineLabel })
+          : piStatus === 'error'
+            ? t('statusBar.piError', { agent: activeEngineLabel })
+            : t('statusBar.piStopped', { agent: activeEngineLabel })
 
   return (
     <>

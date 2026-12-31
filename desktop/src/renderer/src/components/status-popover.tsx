@@ -8,6 +8,8 @@ import { formatRelativeTime } from '../utils/format-relative-time'
 import { formatDecimal, formatPercent } from '../utils/format-number'
 import { useAppStore } from '../store'
 import { useEscapeToClose } from '../hooks'
+import { useTernStatus } from '../hooks/use-tern-status'
+import { ternAgentStatus } from '../utils/tern-status'
 import { useCopyFeedback } from '../hooks/use-copy-feedback'
 import { DEFAULT_AGENT_ENGINE_LABEL, agentEngineLabel } from '../../../shared/agent-engine-label'
 import { invocationToken } from '../../../shared/pi-command'
@@ -78,6 +80,13 @@ export function StatusPopover(): React.JSX.Element {
   const engineLabel = useAppStore((state) => agentEngineLabel(state.piEngine) ?? DEFAULT_AGENT_ENGINE_LABEL)
   const piPid = useAppStore((state) => state.piPid)
   const piError = useAppStore((state) => state.piError)
+  // The center view runs the agent in Tern now; its state leads, the Pi
+  // engine's status is the fallback until Tern has answered.
+  const ternStatus = useTernStatus()
+  const agentStatus = ternStatus === null ? piStatus : ternAgentStatus(ternStatus)
+  const agentError = ternStatus === null
+    ? piError
+    : ternStatus.state === 'failed' ? ternStatus.message : undefined
   const { copied: errorCopied, copy } = useCopyFeedback()
   const sessionState = useAppStore((state) => state.sessionState)
   const sessionList = useAppStore((state) => state.sessionList)
@@ -171,7 +180,7 @@ export function StatusPopover(): React.JSX.Element {
     starting: 'bg-warning animate-pulse',
     error: 'bg-error',
     stopped: 'bg-elevated',
-  }[piStatus]
+  }[agentStatus]
 
   return (
     <div ref={ref} className="relative">
@@ -204,25 +213,25 @@ export function StatusPopover(): React.JSX.Element {
                 value={
                   <span className="flex items-center gap-1.5">
                     <span className={clsx('h-1.5 w-1.5 rounded-full', statusColor)} />
-                    {processStatusLabel(piStatus, t)}
-                    {piPid && <span className="text-faint">{t('status.pidLabel', { pid: piPid })}</span>}
+                    {processStatusLabel(agentStatus, t)}
+                    {ternStatus === null && piPid && <span className="text-faint">{t('status.pidLabel', { pid: piPid })}</span>}
                   </span>
                 }
               />
-              {piError && (
+              {agentError && (
                 <div className="mt-2 rounded-md border border-error-bg bg-error-bg p-2">
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-[10px] uppercase tracking-wide text-error font-semibold">{t('status.row.error')}</span>
                     <button
                       type="button"
-                      onClick={() => copy(piError)}
+                      onClick={() => copy(agentError)}
                       className="text-[10px] text-error/80 hover:text-error"
                     >
                       {errorCopied ? t('status.errorCopied') : t('status.errorCopy')}
                     </button>
                   </div>
                   <pre className="text-[11px] text-error whitespace-pre-wrap break-words max-h-40 overflow-y-auto font-mono">
-                    {piError}
+                    {agentError}
                   </pre>
                 </div>
               )}

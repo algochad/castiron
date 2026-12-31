@@ -1,8 +1,6 @@
-import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { clsx } from 'clsx'
 import {
-  Columns2,
   DollarSign,
   FolderTree,
   GitCompare,
@@ -10,15 +8,12 @@ import {
   Layers,
   ListChecks,
   Loader2,
-  MessageSquarePlus,
   Minimize2,
   PanelLeft,
-  Pencil,
   Settings,
   ShieldCheck,
   Terminal,
   Workflow as WorkflowIcon,
-  X,
 } from 'lucide-react'
 import {
   useAppStore,
@@ -30,29 +25,19 @@ import { agentEngineLabel } from '../../../shared/agent-engine-label'
 import { activeShortcuts } from '../utils/app-shortcuts'
 import { formatShortcut } from '../../../shared/keyboard-shortcuts'
 import { countRunningSubagentTasks } from '../../../shared/subagent-task'
-import { SPLIT_PANE_SLOTS } from '../../../shared/split-pane'
-import { sessionTabs as getSessionTabs } from '../utils/tab-navigation'
-import { getSessionTitle } from '../utils/session-title'
-import { pathsEqual } from '../../../shared/path-compare'
-import { endSplitDrag, sessionTabDragSource, startSplitDrag } from './split-drag'
-import { useContextMenu } from './context-menu'
-import { DirectionalText } from './directional-text'
 import { LayoutControls } from './focus-mode-controls'
 import { ProjectBranchSelector } from './project-branch-selector'
 import { ProjectSwitcher } from './project-switcher'
-import { SessionNameInput } from './session-name-input'
-import { SessionRuntimeIndicator } from './session-runtime-indicator'
 
 /**
- * The one row of chrome above the workspace: the project, the open sessions of
- * that project, and the toggles of the right-hand tools. There is no second tab
- * row and no bottom status bar.
+ * The one row of chrome above the workspace: the project, its branch and the
+ * toggles of the right-hand tools. The center view's tabs belong to Tern (the
+ * omp view), so there is no second tab row and no bottom status bar.
  */
 export function TopBar(): React.JSX.Element {
   const { t } = useTranslation()
   const sidebarOpen = useAppStore((state) => state.sidebarOpen)
   const toggleSidebar = useAppStore((state) => state.toggleSidebar)
-  const sessionTabsVisible = useAppStore((state) => state.sessionTabsVisible)
   const activeWorkspace = useAppStore((state) => state.activeWorkspace)
   const setCurrentView = useAppStore((state) => state.setCurrentView)
 
@@ -74,8 +59,6 @@ export function TopBar(): React.JSX.Element {
       <ProjectSwitcher />
       {activeWorkspace && <ProjectBranchSelector key={activeWorkspace.id} workspaceId={activeWorkspace.id} />}
 
-      {sessionTabsVisible && <SessionStrip />}
-
       <div className="ms-auto flex shrink-0 items-center gap-1.5">
         <StatusCluster />
         <DockToggles />
@@ -91,197 +74,6 @@ export function TopBar(): React.JSX.Element {
         </button>
       </div>
     </header>
-  )
-}
-
-/** The open sessions of the active project, as pills; drag one to split the chat. */
-function SessionStrip(): React.JSX.Element | null {
-  const { t } = useTranslation()
-  const activeWorkspace = useAppStore((state) => state.activeWorkspace)
-  const sessionList = useAppStore((state) => state.sessionList)
-  const sessionRuntimes = useAppStore((state) => state.sessionRuntimes)
-  const activeSessionRuntimeId = useAppStore((state) => state.activeSessionRuntimeId)
-  const setWorkflowPanelOpen = useAppStore((state) => state.setWorkflowPanelOpen)
-  const switchSession = useAppStore((state) => state.switchSession)
-  const closeSessionTab = useAppStore((state) => state.closeSessionTab)
-  const createNewSession = useAppStore((state) => state.createNewSession)
-  const newSessionShortcut = useAppStore((state) => activeShortcuts(state).newSession)
-  const setCurrentView = useAppStore((state) => state.setCurrentView)
-  const sessionState = useAppStore((state) => state.sessionState)
-  const setSessionName = useAppStore((state) => state.setSessionName)
-  const sessionLoading = useAppStore((state) => state.sessionLoading)
-  const openSplitPane = useAppStore((state) => state.openSplitPane)
-  const splitPanes = useAppStore((state) => state.splitPanes)
-  const splitPanesFull = splitPanes.length >= SPLIT_PANE_SLOTS.length
-  const { show: showMenu, ContextMenuComponent } = useContextMenu()
-  // The rename RPC reaches the runtime main has active, so only that tab
-  // renames. A rename left open when another tab becomes active ends unsaved.
-  const [renamingRuntimeId, setRenamingRuntimeId] = useState<string | null>(null)
-  if (renamingRuntimeId !== null && !sessionRuntimes[renamingRuntimeId]?.active) setRenamingRuntimeId(null)
-
-  const sessionTabs = useMemo(
-    () => getSessionTabs(sessionRuntimes, activeWorkspace?.id),
-    [activeWorkspace?.id, sessionRuntimes]
-  )
-
-  // An open project gets a new-session button even before its first session.
-  if (!activeWorkspace) return null
-
-  return (
-    <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
-      {sessionTabs.map((runtime) => {
-        const session = sessionList.find((item) => runtime.sessionPath && pathsEqual(item.path, runtime.sessionPath))
-        const active = runtime.runtimeId === activeSessionRuntimeId || runtime.active
-        // A session shown in a split pane: its tab focuses the pane instead of the main chat.
-        const paneSlot = active ? undefined : splitPanes.find((pane) => pane.runtimeId === runtime.runtimeId)?.slot
-        const dragSource = sessionTabDragSource(runtime.runtimeId, active, splitPanes)
-        // The chat already shows this tab's session.
-        const shown = Boolean(sessionState?.sessionFile && runtime.sessionPath && pathsEqual(sessionState.sessionFile, runtime.sessionPath))
-        // A session gets its list row only once its file has content; until
-        // then its name comes from the chat state (the shown session) or
-        // from the runtime (a rename made while it was shown).
-        const liveName = shown ? sessionState?.sessionName?.trim() || null : null
-        const name = liveName || session?.name?.trim() || runtime.sessionName || null
-        const title = session
-          ? getSessionTitle(name, session.sessionId, session.preview)
-          : name || t('workspaceTabs.newSessionFallback')
-        if (renamingRuntimeId === runtime.runtimeId) {
-          return (
-            <div
-              key={runtime.runtimeId}
-              className="flex min-w-0 max-w-[240px] shrink-0 items-center gap-1.5 rounded-md border border-border bg-surface px-2 py-1 text-xs text-primary"
-            >
-              <SessionRuntimeIndicator runtime={runtime} />
-              <SessionNameInput
-                initialName={name ?? ''}
-                onDone={(newName) => {
-                  setRenamingRuntimeId(null)
-                  if (newName) void setSessionName(newName)
-                }}
-                className="w-40 px-1.5 py-0.5"
-              />
-            </div>
-          )
-        }
-        return (
-          <div
-            key={runtime.runtimeId}
-            onAuxClick={(event) => {
-              if (event.button !== 1) return
-              event.preventDefault()
-              void closeSessionTab(runtime.runtimeId)
-            }}
-            onContextMenu={(event) => {
-              // The document-level handler would show the default menu on top.
-              event.nativeEvent.stopPropagation()
-              showMenu(event, [
-                ...(runtime.active
-                  ? [{
-                      id: 'session-tab-rename',
-                      label: t('contextMenu.rename'),
-                      icon: <Pencil size={14} />,
-                      action: () => setRenamingRuntimeId(runtime.runtimeId),
-                    }]
-                  : []),
-                // The main chat already shows the active tab; a pane already shows its own.
-                ...(!active && paneSlot === undefined
-                  ? [{
-                      id: 'session-tab-split',
-                      label: t('splitPane.openBeside'),
-                      icon: <Columns2 size={14} />,
-                      disabled: splitPanesFull,
-                      action: () => { openSplitPane({ runtimeId: runtime.runtimeId }) },
-                    }]
-                  : []),
-                {
-                  id: 'session-tab-close',
-                  label: t('workspaceTabs.closeSessionTab'),
-                  icon: <X size={14} />,
-                  action: () => void closeSessionTab(runtime.runtimeId),
-                },
-              ])
-            }}
-            className={clsx(
-              'group relative flex min-w-0 max-w-[240px] shrink-0 items-stretch rounded-md border border-transparent text-xs transition-colors',
-              active
-                ? 'border-border bg-surface text-primary'
-                : paneSlot !== undefined
-                  ? 'bg-surface/50 text-secondary hover:bg-surface'
-                  : 'text-muted hover:bg-surface/60 hover:text-secondary'
-            )}
-          >
-            <button
-              type="button"
-              draggable={dragSource !== null}
-              onDragStart={(event) => { if (dragSource !== null) startSplitDrag(event, dragSource) }}
-              onDragEnd={endSplitDrag}
-              onClick={() => {
-                if (paneSlot !== undefined) {
-                  setCurrentView('chat')
-                  document.querySelector<HTMLTextAreaElement>(`[data-split-slot="${paneSlot}"] textarea`)?.focus()
-                  return
-                }
-                if (!runtime.sessionPath) return
-                setCurrentView('chat')
-                // switchSession reloads a session with no messages yet, and
-                // the reload then focuses the composer, which would end a
-                // rename the second click of a double-click just opened.
-                if (shown && !sessionLoading) return
-                void switchSession(runtime.sessionPath, activeWorkspace.path)
-              }}
-              onDoubleClick={() => {
-                if (runtime.active) setRenamingRuntimeId(runtime.runtimeId)
-              }}
-              // The select button fills the whole tab; the close button sits on top of it.
-              className="flex h-7 min-w-0 flex-1 items-center gap-1.5 pl-2 pr-6 text-left"
-              title={paneSlot !== undefined
-                ? t('splitPane.shownBeside')
-                : runtime.active ? t('workspaceTabs.sessionTabTitleRenamable', { path: runtime.sessionPath ?? '' }) : runtime.sessionPath ?? undefined}
-              aria-current={active ? 'page' : undefined}
-            >
-              <SessionRuntimeIndicator runtime={runtime} />
-              {paneSlot !== undefined && <Columns2 size={11} className="shrink-0 text-accent" aria-label={t('splitPane.shownBeside')} />}
-              <DirectionalText text={title} className="truncate" />
-            </button>
-            <button
-              type="button"
-              onClick={() => void closeSessionTab(runtime.runtimeId)}
-              className="absolute right-1 top-1/2 shrink-0 -translate-y-1/2 rounded p-0.5 text-faint opacity-0 transition-all hover:bg-highlight-strong hover:text-primary group-hover:opacity-100"
-              title={t('workspaceTabs.closeSessionTab')}
-              aria-label={t('workspaceTabs.closeSessionTab')}
-            >
-              <X size={11} />
-            </button>
-          </div>
-        )
-      })}
-      <button
-        type="button"
-        onClick={() => {
-          setWorkflowPanelOpen(false)
-          setCurrentView('chat')
-          void createNewSession()
-        }}
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-highlight hover:text-primary"
-        title={newSessionShortcut
-          ? t('settings.shortcuts.actionWithShortcut', { action: t('workspaceTabs.newSessionAriaLabel'), shortcut: formatShortcut(newSessionShortcut, window.piDesktop.system.platform) })
-          : t('workspaceTabs.newSessionAriaLabel')}
-        aria-label={t('workspaceTabs.newSessionAriaLabel')}
-      >
-        <MessageSquarePlus size={14} />
-      </button>
-      <button
-        type="button"
-        onClick={() => { openSplitPane() }}
-        disabled={splitPanesFull}
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted transition-colors hover:bg-highlight hover:text-primary disabled:opacity-40 disabled:hover:bg-transparent"
-        title={splitPanesFull ? t('splitPane.full') : t('splitPane.add')}
-        aria-label={t('splitPane.add')}
-      >
-        <Columns2 size={14} />
-      </button>
-      {ContextMenuComponent}
-    </div>
   )
 }
 

@@ -1,6 +1,6 @@
 import type { DragEvent } from 'react'
 import { SPLIT_PANE_SLOTS } from '../../../shared/split-pane'
-import { useAppStore, type SplitColumn, type SplitPaneEntry, type SplitPlacement } from '../store'
+import { useAppStore, type SplitColumn, type SplitPlacement } from '../store'
 
 const DRAG_TYPE = 'application/x-pi-desktop-split'
 // Shares of the target's width: a column dropped on the middle half swaps; otherwise it goes on the nearer side.
@@ -20,18 +20,6 @@ function clearPreview(): void {
 export function endSplitDrag(): void {
   clearPreview()
   source = null
-}
-
-/**
- * What a session tab drags: its pane, main for the active session, or the session itself.
- * null when no pane is open and the tab is active: main already shows it, and a pane on the
- * same runtime would give it two composers.
- */
-export function sessionTabDragSource(runtimeId: string, active: boolean, panes: readonly SplitPaneEntry[]): SplitDragSource | null {
-  const slot = panes.find((pane) => pane.runtimeId === runtimeId)?.slot
-  if (slot !== undefined) return slot
-  if (!active) return { runtimeId }
-  return panes.length > 0 ? 'main' : null
 }
 
 export function startSplitDrag(event: DragEvent, item: SplitDragSource): void {

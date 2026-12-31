@@ -90,12 +90,8 @@
     },
     "draftRecoveryFailed": "Taslak bu cihazda okunamadı veya kaydedilemedi. Kapatmadan önce kopyalayın.",
     "emptyState": {
-      "chooseProject": "Bir proje seç — {{agent}} mesaj gönderilince başlar.",
       "pickProject": "Bir proje seçin ve ne yapılmasını istediğinizi anlatın.",
-      "startFailed": "{{agent}} başlatılamadı. Ayarları kontrol edin.",
-      "starting": "{{agent}} ajanı başlatılıyor…",
-      "title": "{{agent}} ne üzerinde çalışsın?",
-      "waitingOnEngine": "{{agent}} hazır — motorun yüklenmesi bekleniyor. Yerel modeller biraz sürebilir…"
+      "title": "{{agent}} ne üzerinde çalışsın?"
     },
     "examples": {
       "debug": "Bir hatayı ayıklamama yardım et",
@@ -116,7 +112,6 @@
       "ariaLabel": "Not ekle",
       "titleWithShortcut": "Not ekle (Ctrl+Shift+P)"
     },
-    "loadingSession": "Oturum yükleniyor…",
     "mentionPopup": {
       "context": {
         "diff": "",
@@ -149,10 +144,6 @@
       "openFolder": "Klasör aç…",
       "yourHomeDirectory": "Ev dizini"
     },
-    "reattached": {
-      "responseWillAppear": "Yanıt biter bitmez burada görünür.",
-      "stillWorking": "{{agent}} bu oturumda hâlâ çalışıyor."
-    },
     "scrollToBottom": "En alta kaydır",
     "search": {
       "closeWithShortcut": "Kapat (Esc)",
@@ -182,7 +173,6 @@
       "title": "Kuyruktaki mesajlar"
     },
     "sendUnconfirmed": "Bu mesaj gönderilemedi, ancak bağlantı kopmadan önce ajana ulaşmış olabilir. Yeniden göndermeden önce sohbeti kontrol edin.",
-    "startingAgent": "Ajan başlatılıyor…",
     "stopButton": {
       "ariaLabel": "Üretimi durdur",
       "title": "Durdur",
@@ -2027,14 +2017,11 @@
     "selectPrompt": "SKILL.md dosyasını görmek için bir skill seçin"
   },
   "splitPane": {
-    "add": "Bölünmüş görünüm: yanına bir sohbet aç",
     "close": "Bölmeyi kapat",
-    "full": "Tüm bölmeler kullanımda",
     "label": "Bölme: {{title}}",
     "move": "Görünümü sürükleyin veya buraya odaklanıp sol ve sağ ok tuşlarını kullanın",
     "openBeside": "Yanında aç",
-    "showInMain": "Ana görünümde göster",
-    "shownBeside": "Yanında açık. Bölmesine gitmek için tıklayın"
+    "showInMain": "Ana görünümde göster"
   },
   "ssh": {
     "auth": "SSH kimlik doğrulaması başarısız. Hesabı kontrol edin ve anahtarı SSH aracısına yükleyin.",
@@ -2204,6 +2191,9 @@
     "steerQueued_one": "{{count}} yönlendirme kuyrukta",
     "steerQueued_other": "{{count}} yönlendirme kuyrukta",
     "streaming": "akış sürüyor",
+    "ternMissing": "Tern kurulu değil",
+    "ternReady": "{{agent}} hazır",
+    "ternUnavailable": "Tern kullanılamıyor",
     "waitingOnPromptElsewhere": "{{agent}} başka bir çalışma alanında bir istem için bekliyor; yanıtlamak için oraya geç"
   },
   "store": {
@@ -2642,8 +2632,7 @@
   "workspaceLayout": {
     "exitFocusMode": "Odak modundan çık",
     "focusMode": "Odak modu",
-    "layout": "Düzen",
-    "sessionTabs": "Oturum sekmeleri"
+    "layout": "Düzen"
   },
   "workspaceTabs": {
     "closeSessionTab": "Oturum sekmesini kapat",
@@ -2652,8 +2641,6 @@
     "newIsolatedTabTitle": "Yeni yalıtılmış Git sekmesi (Git projesi gerektirir)",
     "newLinkedTaskAriaLabel": "Yeni bağlantılı görev",
     "newLinkedTaskTitle": "Birden çok depoya yayılan yeni bağlantılı görev",
-    "newSessionAriaLabel": "Bu projede yeni oturum",
-    "newSessionFallback": "Yeni oturum",
-    "sessionTabTitleRenamable": "{{path}}\n\nYeniden adlandırmak için çift tıklayın · işlemler için sağ tıklayın"
+    "newSessionFallback": "Yeni oturum"
   }
 }

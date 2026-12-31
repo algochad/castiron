@@ -90,12 +90,8 @@
     },
     "draftRecoveryFailed": "Could not read or save this draft on this device. Copy it before closing.",
     "emptyState": {
-      "chooseProject": "Choose a project — {{agent}} starts when you send.",
       "pickProject": "Pick a project and describe what you want done.",
-      "startFailed": "Failed to start {{agent}}. Check settings.",
-      "starting": "Starting {{agent}} agent…",
-      "title": "What should {{agent}} work on?",
-      "waitingOnEngine": "{{agent}} is up — waiting for the engine to finish loading. Local models can take a while…"
+      "title": "What should {{agent}} work on?"
     },
     "examples": {
       "debug": "Help me debug an error",
@@ -116,7 +112,6 @@
       "ariaLabel": "Insert note",
       "titleWithShortcut": "Insert note (Ctrl+Shift+P)"
     },
-    "loadingSession": "Loading session…",
     "mentionPopup": {
       "context": {
         "diff": "Attach unstaged git diff",
@@ -149,10 +144,6 @@
       "openFolder": "Open folder…",
       "yourHomeDirectory": "Your home directory"
     },
-    "reattached": {
-      "responseWillAppear": "The response appears here the moment it finishes.",
-      "stillWorking": "{{agent}} is still working in this session."
-    },
     "scrollToBottom": "Scroll to bottom",
     "search": {
       "closeWithShortcut": "Close (Esc)",
@@ -182,7 +173,6 @@
       "title": "Queued messages"
     },
     "sendUnconfirmed": "Sending this message failed, but it may have reached the agent before the connection dropped. Check the conversation before you send it again.",
-    "startingAgent": "Starting agent…",
     "stopButton": {
       "ariaLabel": "Stop generating",
       "title": "Stop",
@@ -2027,14 +2017,11 @@
     "selectPrompt": "Select a skill to view its SKILL.md"
   },
   "splitPane": {
-    "add": "Split view: open a chat beside this one",
     "close": "Close pane",
-    "full": "All split panes are in use",
     "label": "Split pane: {{title}}",
     "move": "Drag to move the view, or focus here and use the left and right arrow keys",
     "openBeside": "Open beside",
-    "showInMain": "Show in main view",
-    "shownBeside": "Shown beside. Click to go to its pane"
+    "showInMain": "Show in main view"
   },
   "ssh": {
     "auth": "SSH authentication failed. Check the account and load the key in your SSH agent.",
@@ -2204,6 +2191,9 @@
     "steerQueued_one": "{{count}} steer queued",
     "steerQueued_other": "{{count}} steer queued",
     "streaming": "streaming",
+    "ternMissing": "Tern not installed",
+    "ternReady": "{{agent}} ready",
+    "ternUnavailable": "Tern unavailable",
     "waitingOnPromptElsewhere": "{{agent}} is waiting on a prompt in another workspace; switch to it to answer"
   },
   "store": {
@@ -2642,8 +2632,7 @@
   "workspaceLayout": {
     "exitFocusMode": "Exit focus mode",
     "focusMode": "Focus mode",
-    "layout": "Layout",
-    "sessionTabs": "Session tabs"
+    "layout": "Layout"
   },
   "workspaceTabs": {
     "closeSessionTab": "Close session tab",
@@ -2652,8 +2641,6 @@
     "newIsolatedTabTitle": "New isolated Git tab (requires a Git project)",
     "newLinkedTaskAriaLabel": "New linked task",
     "newLinkedTaskTitle": "New linked task across several repositories",
-    "newSessionAriaLabel": "New session in this project",
-    "newSessionFallback": "New session",
-    "sessionTabTitleRenamable": "{{path}}\n\nDouble-click to rename · right-click for actions"
+    "newSessionFallback": "New session"
   }
 }

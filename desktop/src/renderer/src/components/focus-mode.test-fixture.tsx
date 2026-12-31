@@ -37,6 +37,10 @@ export async function run(): Promise<ChromiumProbeResult[]> {
     },
     git: { status: async () => ({ branch: 'main', head: 'abc123' }), localBranches: async () => ['main'] },
     onFileChange: () => () => {},
+    tern: {
+      status: async () => ({ state: 'ready', url: 'http://127.0.0.1:1/' }),
+      onStatus: () => () => {},
+    },
   } })
   const project: Workspace = { id: 'local', name: 'Local', path: '/local', color: '', createdAt: 0, lastActiveAt: 0 }
   const now = Date.now()
@@ -80,7 +84,9 @@ export async function run(): Promise<ChromiumProbeResult[]> {
   const button = (label: string) => host.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
   const layoutTrigger = () => button(i18n.t('workspaceLayout.layout'))
   const projects = () => button(i18n.t('projectSwitcher.triggerAriaLabel'))
-  const sessionTabClose = () => button(i18n.t('workspaceTabs.closeSessionTab'))
+  const sidebarCheckbox = () => [...host.querySelectorAll('label')]
+    .find((label) => label.textContent === i18n.t('settings.shortcuts.sidebar'))
+    ?.querySelector('input')
   const exit = () => button(i18n.t('workspaceLayout.exitFocusMode'))
   const press = (key: string, options?: KeyboardEventInit): boolean => {
     const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...options })
@@ -91,19 +97,18 @@ export async function run(): Promise<ChromiumProbeResult[]> {
   try {
     flushSync(() => root.render(<Shell />))
     check(layoutTrigger() && projects(), 'The layout menu and the project switcher must be available')
-    check(sessionTabClose(), 'An open session must have a tab in the top bar')
+    check(useAppStore.getState().sidebarOpen, 'The sidebar starts open')
     flushSync(() => layoutTrigger()!.click())
-    const row = [...host.querySelectorAll('label')].find((label) => label.textContent === i18n.t('workspaceLayout.sessionTabs'))
-    const checkbox = row?.querySelector('input')
-    check(checkbox, 'The layout menu must expose the session strip')
+    const checkbox = sidebarCheckbox()
+    check(checkbox, 'The layout menu must expose the sidebar toggle')
     checkbox.focus()
     flushSync(() => checkbox.click())
-    check(!sessionTabClose() && projects(), 'Hiding the session strip must remove its tabs and keep the project switcher')
+    check(!useAppStore.getState().sidebarOpen && projects(), 'Hiding the sidebar must keep the project switcher')
     check(press('Escape') && document.activeElement === layoutTrigger(), 'Escape must be claimed and return focus to Layout')
     flushSync(() => layoutTrigger()!.click())
-    flushSync(() => [...host.querySelectorAll('label')].find((label) => label.textContent === i18n.t('workspaceLayout.sessionTabs'))!.click())
-    check(sessionTabClose(), 'The session strip must come back')
-    results.push({ name: 'the session strip can be hidden and restored from the layout menu, which Escape closes' })
+    flushSync(() => sidebarCheckbox()!.click())
+    check(useAppStore.getState().sidebarOpen, 'The sidebar must come back')
+    results.push({ name: 'the sidebar can be hidden and restored from the layout menu, which Escape closes' })
 
     const focusChord = { code: 'KeyB', ctrlKey: true, shiftKey: true }
     check(press('B', focusChord), 'The focus shortcut must claim the key')
