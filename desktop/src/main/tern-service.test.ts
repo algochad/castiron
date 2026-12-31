@@ -4,10 +4,13 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { makeTempDir } from '../shared/temp-dir.test-helper'
 import {
+  findWorkspaceAgentBlock,
   findWorkspaceBlock,
   findWorkspaceSession,
+  isAgentBlock,
   parseNewTabBlock,
   parseServeAddress,
+  parseTernAgentState,
   parseTernState,
   resolveTernWebAssets,
   tailLines,
@@ -53,7 +56,7 @@ function ok(stdout = ''): TernCommandResult {
   return { code: 0, stdout, stderr: '' }
 }
 
-function fakeHost(options: { binary?: string | null; answer?: (args: readonly string[]) => TernCommandResult } = {}) {
+function fakeHost(options: { binary?: string | null; agentCommand?: string; answer?: (args: readonly string[]) => TernCommandResult } = {}) {
   const calls: string[][] = []
   const serves: FakeServe[] = []
   const host: TernHost = {
@@ -67,6 +70,7 @@ function fakeHost(options: { binary?: string | null; answer?: (args: readonly st
       calls.push([...args])
       return options.answer?.(args) ?? ok()
     },
+    agentCommand: () => options.agentCommand ?? '/usr/local/bin/castiron',
   }
   return { host, calls, serves }
 }
@@ -255,6 +259,96 @@ test('showWorkspace refuses when Tern is missing', async () => {
     assert.deepEqual(error.status, { state: 'missing' })
     return true
   })
+})
+
+test('an agent block is found by its command, title or omp session file, never by exit', () => {
+  const agentInspect = JSON.stringify({
+    sessions: [{
+      id: 6,
+      name: 'demo',
+      tabs: [
+        { blocks: [
+          { id: 8, cwd: '/w/demo', exited: null, title: 'bash', command: null, omp_session_file: null },
+          { id: 9, cwd: '/w/demo', exited: null, title: 'CastIron omp', command: '/usr/local/bin/castiron', omp_session_file: null },
+          { id: 10, cwd: '/w/demo', exited: 0, title: 'omp', command: 'omp', omp_session_file: null },
+          { id: 11, cwd: '/w/demo', exited: null, title: 'Resume', command: 'omp --resume /s/old.json', omp_session_file: null },
+        ] },
+      ],
+    }],
+  })
+  const sessions = parseTernAgentState(agentInspect)
+  assert.equal(sessions[0].blocks.length, 4)
+  assert.equal(isAgentBlock(sessions[0].blocks[0]), false)
+  assert.equal(isAgentBlock(sessions[0].blocks[1]), true)
+  assert.equal(findWorkspaceAgentBlock(sessions, 'demo', '/w/demo'), 9)
+  assert.equal(findWorkspaceAgentBlock(sessions, 'demo', '/w/other'), null)
+  assert.equal(findWorkspaceAgentBlock(sessions, 'demo', '/w/demo', '/s/old.json'), 11)
+  assert.equal(findWorkspaceAgentBlock(sessions, 'demo', '/w/demo', '/s/missing.json'), null)
+  assert.equal(findWorkspaceAgentBlock(sessions, 'gone', '/w/demo'), null)
+})
+
+test('showWorkspaceAgent opens a CastIron agent tab in a new workspace session', async () => {
+  const { service, calls } = readyService((args) => {
+    if (args[0] === 'inspect') return ok('{"sessions":[]}')
+    if (args[0] === 'new') return ok('{"session":3,"tab":4,"block":5}')
+    return ok()
+  })
+  await service.showWorkspaceAgent('fresh', '/w/fresh')
+  assert.deepEqual(calls, [
+    ['daemon', '--login'],
+    ['inspect', '--json'],
+    ['new', 'session', 'fresh', '--cwd', '/w/fresh', '--json', '--', '/usr/local/bin/castiron'],
+    ['focus', '5'],
+  ])
+  service.stop()
+})
+
+test('showWorkspaceAgent focuses an existing agent tab and resumes a session path in a new tab', async () => {
+  const agentInspect = JSON.stringify({
+    sessions: [{
+      id: 6,
+      name: 'demo',
+      tabs: [{ blocks: [{ id: 9, cwd: '/w/demo', exited: null, title: 'CastIron omp', command: '/usr/local/bin/castiron', omp_session_file: null }] }],
+    }],
+  })
+  const { service, calls } = readyService((args) => {
+    if (args[0] === 'inspect') return ok(agentInspect)
+    if (args[0] === 'new') return ok('{"block":12}')
+    return ok()
+  })
+  await service.showWorkspaceAgent('demo', '/w/demo')
+  assert.deepEqual(calls.slice(-1), [['focus', '9']])
+  calls.length = 0
+  await service.showWorkspaceAgent('demo', '/w/demo', '/s/abc.json')
+  assert.deepEqual(calls, [
+    ['inspect', '--json'],
+    ['new', 'tab', '6', '--cwd', '/w/demo', '--json', '--', '/usr/local/bin/castiron', '--resume', '/s/abc.json'],
+    ['focus', '12'],
+  ])
+  service.stop()
+})
+
+test('newAgentTab always opens another tab and newTerminalTab opens a shell tab', async () => {
+  const agentInspect = JSON.stringify({
+    sessions: [{ id: 6, name: 'demo', tabs: [{ blocks: [{ id: 9, cwd: '/w/demo', exited: null, title: 'CastIron omp', command: 'castiron', omp_session_file: null }] }] }],
+  })
+  const { service, calls } = readyService((args) => {
+    if (args[0] === 'inspect') return ok(agentInspect)
+    if (args[0] === 'new') return ok('{"block":15}')
+    return ok()
+  })
+  await service.newAgentTab('demo', '/w/demo')
+  await service.newTerminalTab('demo', '/w/demo')
+  assert.deepEqual(calls, [
+    ['daemon', '--login'],
+    ['inspect', '--json'],
+    ['new', 'tab', '6', '--cwd', '/w/demo', '--json', '--', '/usr/local/bin/castiron'],
+    ['focus', '15'],
+    ['inspect', '--json'],
+    ['new', 'tab', '6', '--no-agent', '--cwd', '/w/demo', '--json'],
+    ['focus', '15'],
+  ])
+  service.stop()
 })
 
 test('a failing command rejects with what Tern said', async () => {

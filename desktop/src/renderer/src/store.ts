@@ -2229,6 +2229,18 @@ export const useAppStore = create<AppState & AppActions>((set, get) => ({
   // ─── Session ──────────────────────────────────────────────────────────
 
   createNewSession: async () => {
+    const activeWorkspace = get().activeWorkspace
+    if (activeWorkspace && window.piDesktop.tern?.newAgentTab) {
+      try {
+        // The center view is Tern: a new session is another CastIron agent tab.
+        await window.piDesktop.tern.newAgentTab(activeWorkspace.id)
+        set({ currentView: 'chat', composerFocusRequested: false })
+        scheduleSessionListRefresh(get)
+        return
+      } catch (error) {
+        console.error('[tern] Failed to open a new agent tab:', error)
+      }
+    }
     const gen = ++sessionLoadGeneration
     try {
       // A new session owns a new Pi process. Never stop or warn about the
@@ -2404,6 +2416,20 @@ export const useAppStore = create<AppState & AppActions>((set, get) => ({
   },
 
   switchSession: async (path, projectPath) => {
+    const active = get().activeWorkspace
+    if (active && window.piDesktop.tern?.showWorkspaceAgent) {
+      try {
+        // The center view is Tern: open (or focus) the session's CastIron agent tab.
+        await window.piDesktop.tern.showWorkspaceAgent(active.id, path)
+        set((state) => ({
+          currentView: 'chat',
+          ...(state.sessionState ? { sessionState: { ...state.sessionState, sessionFile: path } } : {}),
+        }))
+        return
+      } catch (error) {
+        console.error('[tern] Failed to open the session in Tern:', error)
+      }
+    }
     // Already on this session — avoid a full history reload. The explicit
     // sessionLoading check still handles a fast workspace switch that cleared
     // the view before the target runtime was bound.

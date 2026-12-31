@@ -30,6 +30,25 @@ export function registerTernHandlers(ctx: IpcContext): void {
     await ternService.showWorkspace(project.name, project.path)
   })
 
+  ipcMain.handle(IPC_CHANNELS.TERN_SHOW_WORKSPACE_AGENT, async (event, id: unknown, sessionPath: unknown) => {
+    assertTrustedSender(event)
+    const project = workspace(id)
+    const path = isString(sessionPath) && sessionPath.length > 0 ? sessionPath : undefined
+    await ternService.showWorkspaceAgent(project.name, project.path, path)
+  })
+
+  ipcMain.handle(IPC_CHANNELS.TERN_NEW_AGENT_TAB, async (event, id: unknown) => {
+    assertTrustedSender(event)
+    const project = workspace(id)
+    await ternService.newAgentTab(project.name, project.path)
+  })
+
+  ipcMain.handle(IPC_CHANNELS.TERN_NEW_TERMINAL_TAB, async (event, id: unknown) => {
+    assertTrustedSender(event)
+    const project = workspace(id)
+    await ternService.newTerminalTab(project.name, project.path)
+  })
+
   ipcMain.handle(IPC_CHANNELS.TERN_CAPTURE, async (event, id: unknown, onScreen: unknown) => {
     assertTrustedSender(event)
     const project = workspace(id)

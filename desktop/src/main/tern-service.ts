@@ -37,6 +37,8 @@ export interface TernHost {
   findBinary(): string | null
   startServe(binary: string): TernServeProcess
   run(binary: string, args: readonly string[], maxBytes?: number): Promise<TernCommandResult>
+  /** The agent command new CastIron tabs run; defaults to the installed CastIron CLI. */
+  agentCommand?(): string
 }
 
 /** One block (pane) of a tab, as `tern inspect --json` reports it. */
@@ -60,6 +62,98 @@ export interface TernSession {
 
 export interface TernState {
   sessions: TernSession[]
+}
+
+/** One block of a Tern tab, with what the CastIron center view needs to find an agent tab. */
+export interface TernAgentBlock {
+  id: number
+  cwd: string
+  exited: number | null
+  title: string
+  command: string | null
+  ompSessionFile: string | null
+}
+
+export interface TernAgentSession {
+  id: number
+  name: string
+  blocks: TernAgentBlock[]
+}
+
+/** Raw `tern inspect --json` fields the agent-tab lookup reads. */
+interface TernAgentInspectJson {
+  sessions?: {
+    id?: number
+    name?: string
+    tabs?: {
+      blocks?: {
+        id?: number
+        cwd?: string
+        exited?: number | null
+        title?: string
+        command?: string | null
+        omp_session_file?: string | null
+      }[]
+    }[]
+  }[]
+}
+
+/** The sessions and their blocks as `tern inspect --json` reports them, for agent-tab lookup. */
+export function parseTernAgentState(stdout: string): TernAgentSession[] {
+  const parsed = JSON.parse(stdout) as TernAgentInspectJson | null
+  const sessions: TernAgentSession[] = []
+  for (const session of parsed?.sessions ?? []) {
+    if (typeof session.id !== 'number' || !Number.isSafeInteger(session.id)) continue
+    const blocks: TernAgentBlock[] = []
+    for (const tab of session.tabs ?? []) {
+      for (const block of tab.blocks ?? []) {
+        if (typeof block.id !== 'number' || !Number.isSafeInteger(block.id)) continue
+        blocks.push({
+          id: block.id,
+          cwd: typeof block.cwd === 'string' ? block.cwd : '',
+          exited: typeof block.exited === 'number' ? block.exited : null,
+          title: typeof block.title === 'string' ? block.title : '',
+          command: typeof block.command === 'string' ? block.command : null,
+          ompSessionFile: typeof block.omp_session_file === 'string' ? block.omp_session_file : null,
+        })
+      }
+    }
+    sessions.push({ id: session.id, name: typeof session.name === 'string' ? session.name : '', blocks })
+  }
+  return sessions
+}
+
+/** Whether `block` runs CastIron/omp as an agent tab (native omp or a launched command). */
+export function isAgentBlock(block: Pick<TernAgentBlock, 'title' | 'command' | 'ompSessionFile'>): boolean {
+  const command = block.command?.trim() ?? ''
+  if (/(^|[/\\])(castiron|omp)(\s|$)/.test(command)) return true
+  if (block.ompSessionFile !== null) return true
+  return /\bomp\b|castiron/i.test(block.title)
+}
+
+/**
+ * The live agent block of the workspace's session for `path`, optionally one
+ * resuming `sessionPath`. Matching prefers the session file an omp block
+ * reported; a resumed tab also carries the path in its command line.
+ */
+export function findWorkspaceAgentBlock(
+  sessions: readonly TernAgentSession[],
+  name: string,
+  path: string,
+  sessionPath?: string,
+): number | null {
+  const session = sessions.find((candidate) => candidate.name === name)
+  if (!session) return null
+  for (const block of session.blocks) {
+    if (block.exited !== null || !isAgentBlock(block)) continue
+    if (!isWithin(block.cwd, path)) continue
+    if (sessionPath !== undefined) {
+      const matchesSession = block.ompSessionFile === sessionPath || (block.command?.includes(sessionPath) ?? false)
+      if (!matchesSession) continue
+    }
+    return block.id
+  }
+  return null
 }
 
 /** Tern is not usable: not installed, or its web server failed. */
@@ -182,6 +276,7 @@ function errorText(result: TernCommandResult): string {
 export class TernService {
   private current: TernStatus = { state: 'missing' }
   private binary: string | null = null
+  private readonly agentCommand: () => string
   private serve: TernServeProcess | null = null
   private started = false
   private stopped = false
@@ -191,7 +286,9 @@ export class TernService {
   private waiters: { resolve: (url: string) => void; reject: (error: Error) => void }[] = []
   private queue: Promise<unknown> = Promise.resolve()
 
-  constructor(private readonly host: TernHost) {}
+  constructor(private readonly host: TernHost) {
+    this.agentCommand = host.agentCommand ?? (() => resolveAgentCommand())
+  }
 
   /** Tern's state. The first call starts it. */
   status(): TernStatus {
@@ -251,6 +348,81 @@ export class TernService {
       }
       await this.focus(block)
     })
+  }
+
+  /**
+   * Show the workspace's CastIron agent tab in the embedded client: its Tern
+   * session (named after the workspace) with a CastIron agent block in `path`.
+   * An existing live agent block is focused; `sessionPath` opens that session
+   * with `--resume` (or focuses the tab already showing it). One agent per
+   * workspace session is kept unless `newAgentTab` asks for another.
+   */
+  async showWorkspaceAgent(name: string, path: string, sessionPath?: string): Promise<void> {
+    await this.whenReady()
+    await this.enqueue(async () => {
+      await this.ensureDaemon()
+      const state = parseTernAgentState((await this.command(['inspect', '--json'])).stdout)
+      const existing = findWorkspaceAgentBlock(state, name, path, sessionPath)
+      if (existing !== null) {
+        await this.focus(existing)
+        return
+      }
+      const args = sessionPath === undefined ? [] : ['--resume', sessionPath]
+      const block = await this.openAgentTab(state, name, path, args)
+      await this.focus(block)
+    })
+  }
+
+  /** Open another CastIron agent session tab in the workspace's Tern session. */
+  async newAgentTab(name: string, path: string): Promise<void> {
+    await this.whenReady()
+    await this.enqueue(async () => {
+      await this.ensureDaemon()
+      const state = parseTernAgentState((await this.command(['inspect', '--json'])).stdout)
+      const block = await this.openAgentTab(state, name, path, [])
+      await this.focus(block)
+    })
+  }
+
+  /** Open a terminal tab in the workspace's Tern session. */
+  async newTerminalTab(name: string, path: string): Promise<void> {
+    await this.whenReady()
+    await this.enqueue(async () => {
+      await this.ensureDaemon()
+      const session = await this.workspaceSession(name, path)
+      const result = await this.command(['new', 'tab', String(session.id), '--no-agent', '--cwd', path, '--json'])
+      await this.focus(parseNewTabBlock(result.stdout))
+    })
+  }
+
+  /** Create an agent tab in the workspace's Tern session, creating the session when needed. */
+  private async openAgentTab(
+    state: readonly TernAgentSession[],
+    name: string,
+    path: string,
+    args: readonly string[],
+  ): Promise<number> {
+    const session = state.find((candidate) => candidate.name === name)
+    const launch = ['--cwd', path, '--json', '--', this.agentCommand(), ...args]
+    if (session) {
+      const result = await this.command(['new', 'tab', String(session.id), ...launch])
+      return parseNewTabBlock(result.stdout)
+    }
+    const result = await this.command(['new', 'session', name, ...launch])
+    return parseNewTabBlock(result.stdout)
+  }
+
+  /** The workspace's Tern session, created with a shell in `path` when it has none. */
+  private async workspaceSession(name: string, path: string): Promise<{ id: number }> {
+    const state = parseTernState((await this.command(['inspect', '--json'])).stdout)
+    const existing = findWorkspaceSession(state, name)
+    if (existing) return existing
+    const result = await this.command(['new', 'session', name, '--cwd', path, '--json'])
+    const parsed = JSON.parse(result.stdout) as { session?: unknown }
+    if (typeof parsed.session !== 'number' || !Number.isSafeInteger(parsed.session)) {
+      throw new Error('Tern did not report the new session')
+    }
+    return { id: parsed.session }
   }
 
   /**
@@ -406,6 +578,20 @@ function isExecutable(path: string): boolean {
   } catch {
     return false
   }
+}
+
+/** The CastIron CLI an agent tab runs: the fork binary first, then omp, then pi. */
+export function resolveAgentCommand(env: NodeJS.ProcessEnv = process.env): string {
+  const names: string[] = []
+  const dirs = [...(env.PATH ?? '').split(delimiter).filter(Boolean), join(homedir(), '.local', 'bin')]
+  for (const name of ['castiron', 'omp', 'pi']) {
+    for (const dir of dirs) {
+      const candidate = join(dir, name)
+      if (isExecutable(candidate)) return candidate
+    }
+    names.push(name)
+  }
+  return names[0]
 }
 
 /** The `tern` command on PATH, or in ~/.local/bin where its Linux installer links it. */

@@ -223,6 +223,9 @@ export const IPC_CHANNELS = {
   TERN_STATUS: 'tern:status',
   TERN_RESTART: 'tern:restart',
   TERN_SHOW_WORKSPACE: 'tern:show-workspace',
+  TERN_SHOW_WORKSPACE_AGENT: 'tern:show-workspace-agent',
+  TERN_NEW_AGENT_TAB: 'tern:new-agent-tab',
+  TERN_NEW_TERMINAL_TAB: 'tern:new-terminal-tab',
   TERN_CAPTURE: 'tern:capture',
 
   // Session tags

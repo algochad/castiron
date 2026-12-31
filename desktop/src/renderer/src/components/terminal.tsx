@@ -173,7 +173,7 @@ export function TerminalPanel(): React.JSX.Element | null {
 }
 
 /** What the panel shows until the client is there: Tern starting, missing or failed. */
-function TernNotice({ status, onRetry }: { status: TernStatus | null; onRetry: () => void }): React.JSX.Element {
+export function TernNotice({ status, onRetry }: { status: TernStatus | null; onRetry: () => void }): React.JSX.Element {
   const { t } = useTranslation()
   const failed = status?.state === 'failed'
   return (

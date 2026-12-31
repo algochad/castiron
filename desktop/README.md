@@ -10,7 +10,7 @@ CastIron Desktop is in alpha, so expect rough edges.
 
 ## What it does
 
-- Streaming chat with thinking blocks and tool calls. Consecutive tool calls fold into groups, file reads show as line-numbered code, and edits show as diffs. SVG blocks and LaTeX math render inline, and file names in replies open a preview pane. Persian, Arabic, and Hebrew text runs right to left
+- **Tern center view**: the center of the window is Tern's web client drawing the CastIron/omp agent natively (same UI, `/modelpreset`, widgets, and Omarchy theme as omp), with Tern's own tabs — each tab is a terminal or another CastIron agent session. **New session** opens another agent tab; the sidebar, top bar, file tree, diff viewer, subagents, browser, review rail and docked terminal panel stay around it
 - Right-click a file name in a reply to show it in its folder or open it with the system app, including build output such as `dist/report.zip`
 - Composer with `@` file mentions, prompt recall with `Up`/`Down`, a model picker you can drive from the keyboard, and file or image attachments (pick, paste, or drop them). Unsent drafts survive a restart, one per conversation
 - Filter models by provider or pinned favorites. Star a model to pin it at the top, or collapse providers you rarely use. Search still finds models in collapsed groups. Pins and collapsed groups are saved on this device
@@ -26,7 +26,7 @@ CastIron Desktop is in alpha, so expect rough edges.
 - Subagents panel with a live, read-only transcript for each subagent the chat starts (OMP, or Pi with pi-subagents)
 - Diff viewer with a filter for the files the session touched, per-file discard, and a Git bar with Commit, Commit + Push, Push, and PR (it becomes Open PR #N when the branch has an open pull request). In the Commit dialog, **Suggest message** asks the session's model for a commit message, and new files are committed only if you check them. The top bar has a branch menu to switch branches or create a new one
 - Code, image, PDF, and HTML previews, a CodeMirror 6 editor with Git change markers, and workspace file search
-- Resizable terminal panel running [Tern](https://stencil.so/tern): its web client in the panel, its daemon keeping the panes, one Tern session per workspace, and **Open in Editor** to open a file in your own editor. Install Tern with `curl -fsSL https://stencil.so/tern.sh | sh`; without it the panel shows that command. On Omarchy the panel wears the active Omarchy theme (castiron's Tern build, `github.com/algochad/tern`, reads the theme bundle the castiron theme hook writes), and so does the native Tern app
+- [Tern](https://stencil.so/tern) powers the center view and the resizable docked terminal panel: its daemon keeps the panes, one Tern session per workspace, and **Open in Editor** opens a file in your own editor. Install Tern with `curl -fsSL https://stencil.so/tern.sh | sh`; without it the view shows that command. On Omarchy it wears the active Omarchy theme (castiron's Tern build, `github.com/algochad/tern`, reads the theme bundle the castiron theme hook writes), and so does the native Tern app
 - Browser pane for web pages and local dev servers. **Pick an element** adds that part of the page to your message
 - **Settings > Import chats** copies Claude Code and Codex chats into Pi or OMP sessions. The original files are only read
 - **Keep This Computer Awake** in Settings: off, always, or while agents work

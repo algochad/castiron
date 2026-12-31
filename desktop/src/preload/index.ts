@@ -534,6 +534,12 @@ interface PiDesktopAPI {
     restart(): Promise<TernStatus>
     /** Show the workspace's pane in the embedded client, opening one in its folder when it has none. */
     showWorkspace(workspaceId: string): Promise<void>
+    /** Show the workspace's CastIron agent tab (resuming `sessionPath` when given) in the center Tern view. */
+    showWorkspaceAgent(workspaceId: string, sessionPath?: string): Promise<void>
+    /** Open another CastIron agent session tab in the workspace's Tern session. */
+    newAgentTab(workspaceId: string): Promise<void>
+    /** Open a terminal tab in the workspace's Tern session. */
+    newTerminalTab(workspaceId: string): Promise<void>
     /** The recent output of the pane on screen, or of the workspace's pane while the panel is hidden. */
     capture(workspaceId: string, onScreen: boolean): Promise<string>
     onStatus(callback: (status: TernStatus) => void): () => void
@@ -1004,6 +1010,9 @@ const api: PiDesktopAPI = {
     status: () => sshHost ? Promise.resolve(SSH_TERN_STATUS) : ipcRenderer.invoke(IPC_CHANNELS.TERN_STATUS),
     restart: () => sshHost ? Promise.resolve(SSH_TERN_STATUS) : ipcRenderer.invoke(IPC_CHANNELS.TERN_RESTART),
     showWorkspace: (workspaceId) => sshHost ? Promise.resolve() : ipcRenderer.invoke(IPC_CHANNELS.TERN_SHOW_WORKSPACE, workspaceId),
+    showWorkspaceAgent: (workspaceId, sessionPath) => sshHost ? Promise.resolve() : ipcRenderer.invoke(IPC_CHANNELS.TERN_SHOW_WORKSPACE_AGENT, workspaceId, sessionPath),
+    newAgentTab: (workspaceId) => sshHost ? Promise.resolve() : ipcRenderer.invoke(IPC_CHANNELS.TERN_NEW_AGENT_TAB, workspaceId),
+    newTerminalTab: (workspaceId) => sshHost ? Promise.resolve() : ipcRenderer.invoke(IPC_CHANNELS.TERN_NEW_TERMINAL_TAB, workspaceId),
     capture: (workspaceId, onScreen) => sshHost ? Promise.resolve('') : ipcRenderer.invoke(IPC_CHANNELS.TERN_CAPTURE, workspaceId, onScreen),
     onStatus: (callback) => {
       const handler = (_event: Electron.IpcRendererEvent, status: TernStatus) => callback(status)
