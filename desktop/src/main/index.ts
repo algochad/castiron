@@ -355,6 +355,18 @@ function createMainWindow(): BrowserWindow {
   window.setMenuBarVisibility(false)
   watchWindowZoomKeys(window.webContents)
 
+  // Tell the renderer when the window is parked (hidden/minimized) so heavy
+  // views (the Tern webview) can unmount and free their renderer processes;
+  // Tern's daemon keeps agents and panes running until the window returns.
+  const reportWindowVisibility = (): void => {
+    if (window.isDestroyed() || window.webContents.isDestroyed()) return
+    window.webContents.send(IPC_CHANNELS.EVENT_WINDOW_VISIBILITY, window.isVisible() && !window.isMinimized())
+  }
+  window.on('show', reportWindowVisibility)
+  window.on('hide', reportWindowVisibility)
+  window.on('minimize', reportWindowVisibility)
+  window.on('restore', reportWindowVisibility)
+
   // The renderer's <title> replaces the window title; keep the instance label.
   if (windowHints.titleLabel) {
     window.on('page-title-updated', (event, title) => {

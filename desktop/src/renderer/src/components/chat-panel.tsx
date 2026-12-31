@@ -35,13 +35,18 @@ const readClientWidth = (element: HTMLElement): number => element.clientWidth
  * keeps the agent running, and returning re-mounts and re-focuses the tab.
  */
 function usePageVisible(): boolean {
-  const [visible, setVisible] = useState(() => document.visibilityState !== 'hidden')
+  const [documentVisible, setDocumentVisible] = useState(() => document.visibilityState !== 'hidden')
+  const [windowVisible, setWindowVisible] = useState(true)
   useEffect(() => {
-    const update = (): void => setVisible(document.visibilityState !== 'hidden')
-    document.addEventListener('visibilitychange', update)
-    return () => document.removeEventListener('visibilitychange', update)
+    const updateDocument = (): void => setDocumentVisible(document.visibilityState !== 'hidden')
+    document.addEventListener('visibilitychange', updateDocument)
+    const offWindow = window.piDesktop.system.onWindowVisibility?.((visible) => setWindowVisible(visible))
+    return () => {
+      document.removeEventListener('visibilitychange', updateDocument)
+      offWindow?.()
+    }
   }, [])
-  return visible
+  return documentVisible && windowVisible
 }
 
 /** `read(element)` for the element given the returned ref, updated whenever it mounts or resizes. */

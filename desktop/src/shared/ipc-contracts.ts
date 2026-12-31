@@ -271,6 +271,8 @@ export const IPC_CHANNELS = {
   EVENT_TERN_STATUS: 'event:tern-status',
   /** The terminal shortcut pressed inside the embedded Tern client. */
   EVENT_TERN_TOGGLE: 'event:tern-toggle',
+  /** The main window was shown/restored or hidden/minimized. */
+  EVENT_WINDOW_VISIBILITY: 'event:window-visibility',
   EVENT_COUNCIL_PROGRESS: 'event:council-progress',
   EVENT_VOICE_PROGRESS: 'event:voice-progress',
   EVENT_VOICE_SHORTCUT: 'event:voice-shortcut',

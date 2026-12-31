@@ -463,6 +463,8 @@ interface PiDesktopAPI {
     platform: NodeJS.Platform
     /** Open in editor, open with the system app, or show in the file manager. */
     openPath(request: OpenPathRequest): Promise<OpenPathResult>
+    /** Whether the main window is shown and not minimized (for parking heavy views). */
+    onWindowVisibility(callback: (visible: boolean) => void): () => void
   }
 
   // Editors found on this computer
@@ -960,6 +962,11 @@ const api: PiDesktopAPI = {
     openExternal: (url) => ipcRenderer.invoke(IPC_CHANNELS.SYSTEM_OPEN_EXTERNAL, url),
     getVersion: () => ipcRenderer.invoke(IPC_CHANNELS.SYSTEM_GET_VERSION),
     openPath: (request) => ipcRenderer.invoke(IPC_CHANNELS.SYSTEM_OPEN_PATH, request),
+    onWindowVisibility: (callback) => {
+      const handler = (_event: Electron.IpcRendererEvent, visible: boolean) => callback(visible)
+      ipcRenderer.on(IPC_CHANNELS.EVENT_WINDOW_VISIBILITY, handler)
+      return () => ipcRenderer.removeListener(IPC_CHANNELS.EVENT_WINDOW_VISIBILITY, handler)
+    },
   },
 
   editors: {
