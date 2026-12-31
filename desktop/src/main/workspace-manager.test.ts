@@ -2253,7 +2253,7 @@ test('restartSessionRuntime waits for the previous process to exit before spawni
   })
 })
 
-test('an explicit open that OMP clones via continuationOf trashes the clone and refuses', async () => {
+test('an explicit open that OMP clones via continuationOf continues in the clone', async () => {
   await freshDataDir()
 
   await withSessionStores(async (roots) => {
@@ -2275,22 +2275,22 @@ test('an explicit open that OMP clones via continuationOf trashes the clone and 
         const process_ = fakePiProcess(manager, 961, 'stopped')
         reportsSessionFile(manager, clonePath, 'clone-id')
 
-        const refused = await mgr.startSessionRuntime(runtime.runtimeId, { sessionPath: origPath })
-        assert.equal(process_.stopped, true, 'the cloning OMP process is stopped')
-        assert.deepEqual(trashed, [clonePath, cloneArtifactDir], 'removal goes through the OS trash')
-        assert.equal(existsSync(clonePath), false, 'the transcript copy is removed')
-        assert.equal(existsSync(cloneArtifactDir), false, 'the clone artifact directory is removed')
+        const started = await mgr.startSessionRuntime(runtime.runtimeId, { sessionPath: origPath })
+        assert.equal(process_.stopped, false, 'the cloning OMP process keeps running on the clone')
+        assert.deepEqual(trashed, [], 'the continuation clone is kept')
+        assert.equal(existsSync(clonePath), true, 'the transcript copy stays on disk')
         assert.equal(existsSync(origPath), true, 'the original session is untouched')
-        assert.equal(refused.status, 'error')
-        assert.equal(refused.error, t('errors.session.openInAnotherProcess'))
-        assert.equal(otherApp.claim(origPath), true, 'the Pi Desktop claim on the original is released')
+        assert.equal(started.status, 'running')
+        assert.equal(started.sessionPath, clonePath)
+        assert.equal(otherApp.claim(origPath), true, 'the claim on the locked original is released')
         otherApp.release(origPath)
+        assert.equal(otherApp.claim(clonePath), false, 'the app claims the continuation clone')
       }, trashItem)
     })
   })
 })
 
-test('an OMP clone that holds an entry the original lacks is kept', async () => {
+test('an explicit open continues in a clone that holds an entry the original lacks', async () => {
   await freshDataDir()
 
   await withSessionStores(async (roots) => {
@@ -2310,15 +2310,16 @@ test('an OMP clone that holds an entry the original lacks is kept', async () => 
       fakePiProcess(manager, 964, 'stopped')
       reportsSessionFile(manager, clonePath, 'clone-id')
 
-      const refused = await mgr.startSessionRuntime(runtime.runtimeId, { sessionPath: origPath })
+      const started = await mgr.startSessionRuntime(runtime.runtimeId, { sessionPath: origPath })
       assert.deepEqual(trashed, [], 'a clone with new work is not trashed')
       assert.equal(existsSync(clonePath), true, 'the clone with the late entry stays on disk')
-      assert.equal(refused.status, 'error')
+      assert.equal(started.status, 'running')
+      assert.equal(started.sessionPath, clonePath)
     }, trashItem)
   })
 })
 
-test('an OMP clone that adds only session lifecycle markers is discarded', async () => {
+test('auto-resume discards an OMP clone that adds only session lifecycle markers', async () => {
   await freshDataDir()
 
   await withSessionStores(async (roots) => {
@@ -2336,26 +2337,36 @@ test('an OMP clone that adds only session lifecycle markers is discarded', async
           { type: 'custom', customType: 'session_activation', id: 'activation-1', parentId: 'entry-1' },
           { type: 'custom', customType: 'session_exit', id: 'exit-1', parentId: 'activation-1' },
         )
+        const freshPath = join(dirname(origPath), '2026-12-14_fresh-life.jsonl')
 
+        assert.equal(mgr.reserveSessionForResume(origPath), true)
         const runtime = await mgr.activateSession(workspace.id, origPath)
         const manager = mgr.getActivePiManager()
         assert.ok(manager)
-        fakePiProcess(manager, 966, 'stopped')
-        reportsSessionFile(manager, clonePath, 'clone-life')
+        const process_ = fakePiProcess(manager, 966, 'stopped')
+        manager.sendCommand = async () => ({
+          type: 'response',
+          command: 'get_state',
+          success: true,
+          data: process_.lastStartOptions?.sessionPath
+            ? { sessionFile: clonePath, sessionId: 'clone-life' }
+            : { sessionFile: freshPath, sessionId: 'fresh-life' },
+        })
 
-        const refused = await mgr.startSessionRuntime(runtime.runtimeId, { sessionPath: origPath })
+        const started = await mgr.startSessionRuntime(runtime.runtimeId)
+        assert.equal(process_.starts, 2, 'auto-resume retries as a new session')
         assert.deepEqual(trashed, [clonePath], 'lifecycle markers are not new conversation work')
         assert.equal(existsSync(clonePath), false, 'the clone without new work is removed')
         assert.equal(existsSync(origPath), true, 'the original session is untouched')
-        assert.equal(refused.status, 'error')
-        assert.equal(refused.error, t('errors.session.openInAnotherProcess'))
+        assert.equal(started.status, 'running')
+        assert.equal(started.sessionPath, freshPath)
         otherApp.release(origPath)
       }, trashItem)
     })
   })
 })
 
-test('an OMP clone stays on disk when the trash refuses it', async () => {
+test('auto-resume keeps an OMP clone on disk when the trash refuses it', async () => {
   await freshDataDir()
 
   await withSessionStores(async (roots) => {
@@ -2365,17 +2376,28 @@ test('an OMP clone stays on disk when the trash refuses it', async () => {
       const clonePath = await storedSession(roots.omp, '2026-12-14_clone.jsonl', {
         type: 'session', id: 'clone-id', parentSession: 'orig-id', continuationOf: 'orig-id',
       })
+      const freshPath = join(dirname(origPath), '2026-12-14_fresh.jsonl')
 
+      assert.equal(mgr.reserveSessionForResume(origPath), true)
       const runtime = await mgr.activateSession(workspace.id, origPath)
       const manager = mgr.getActivePiManager()
       assert.ok(manager)
-      fakePiProcess(manager, 965, 'stopped')
-      reportsSessionFile(manager, clonePath, 'clone-id')
+      const process_ = fakePiProcess(manager, 965, 'stopped')
+      manager.sendCommand = async () => ({
+        type: 'response',
+        command: 'get_state',
+        success: true,
+        data: process_.lastStartOptions?.sessionPath
+          ? { sessionFile: clonePath, sessionId: 'clone-id' }
+          : { sessionFile: freshPath, sessionId: 'fresh-id' },
+      })
 
       // The default trash always refuses, as on the SSH server.
-      const refused = await mgr.startSessionRuntime(runtime.runtimeId, { sessionPath: origPath })
+      const started = await mgr.startSessionRuntime(runtime.runtimeId)
       assert.equal(existsSync(clonePath), true, 'a refused trash never falls back to a permanent delete')
-      assert.equal(refused.status, 'error')
+      assert.equal(existsSync(origPath), true, 'the original session is untouched')
+      assert.equal(started.status, 'running')
+      assert.equal(started.sessionPath, freshPath)
     })
   })
 })

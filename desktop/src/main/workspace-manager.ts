@@ -607,15 +607,6 @@ export class WorkspaceManager {
     return this.snapshotRuntime(entry)
   }
 
-  /** End a start that OMP diverted into a continuation clone because another OMP process holds the file. */
-  private refuseExternalSession(entry: SessionRuntimeEntry, sessionPath: string): SessionRuntimeInfo {
-    appLog.warn('workspaces', `Session ${sessionPath} is open in another agent process; runtime ${entry.info.runtimeId} did not take it over`)
-    entry.manager.failStart(t('errors.session.openInAnotherProcess'), tEnglish('errors.session.openInAnotherProcess'))
-    entry.info = { ...entry.info, ...entry.manager.getStatus() }
-    this.emitSessionRuntime(entry)
-    return this.snapshotRuntime(entry)
-  }
-
   /** Unbind a runtime's file path before falling back to a fresh session. */
   private detachRuntimeSessionPath(entry: SessionRuntimeEntry): void {
     if (entry.info.sessionPath && this.runtimeBySessionPath.get(pathGroupKey(entry.info.sessionPath)) === entry.info.runtimeId) {
@@ -1092,9 +1083,10 @@ export class WorkspaceManager {
     const reportedPath = reportedSessionFile(response)
     // Opening `--session` on a file locked by another live OMP process (such
     // as a terminal or Maestri session) makes OMP copy the transcript into a
-    // new `continuationOf` file (`reason: "open-elsewhere"`). Stop that agent
-    // and trash the copy: auto-resume falls back to a new session, while an
-    // explicit open fails with a clear error instead of duplicating the chat.
+    // new `continuationOf` file (`reason: "open-elsewhere"`). An explicit open
+    // keeps that continuation clone — the same thing OMP does in a second
+    // terminal — while auto-resume stops it, trashes the copy and falls back
+    // to a new session instead of duplicating the chat on launch.
     if (
       requestedSessionPath &&
       reportedPath &&
@@ -1102,18 +1094,24 @@ export class WorkspaceManager {
       this.isRuntimeLive(entry) &&
       await isOmpContinuationClone(reportedPath, requestedSessionPath)
     ) {
-      appLog.warn(
-        'workspaces',
-        `OMP cloned locked session ${requestedSessionPath} to ${reportedPath}; discarding clone for runtime ${runtimeId}`
-      )
-      await entry.manager.stopAndWait()
-      await discardContinuationClone(reportedPath, requestedSessionPath, this.trashSessionFile)
-      this.releaseSessionClaim(entry)
-      if (this.sessionRuntimes.get(runtimeId) !== entry) {
-        return { ...entry.info, ...entry.manager.getStatus(), active: false, closed: true }
+      if (fromResumeReservation) {
+        appLog.warn(
+          'workspaces',
+          `OMP cloned locked session ${requestedSessionPath} to ${reportedPath}; discarding clone for runtime ${runtimeId}`
+        )
+        await entry.manager.stopAndWait()
+        await discardContinuationClone(reportedPath, requestedSessionPath, this.trashSessionFile)
+        this.releaseSessionClaim(entry)
+        if (this.sessionRuntimes.get(runtimeId) !== entry) {
+          return { ...entry.info, ...entry.manager.getStatus(), active: false, closed: true }
+        }
+        return this.restartAsNewSession(entry, options, true)
       }
-      if (fromResumeReservation) return this.restartAsNewSession(entry, options, true)
-      return this.refuseExternalSession(entry, requestedSessionPath)
+      appLog.info(
+        'workspaces',
+        `OMP cloned locked session ${requestedSessionPath} to ${reportedPath}; continuing in the clone for runtime ${runtimeId}`
+      )
+      return this.applySessionRuntimeState(entry, response)
     }
     // --continue picks "the latest session", not one the user chose. When
     // another Pi Desktop (or another tab here) runs that one, start a new
