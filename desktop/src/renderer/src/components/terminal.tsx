@@ -33,9 +33,6 @@ export function TerminalPanel(): React.JSX.Element | null {
   const workspaceName = useAppStore((state) => state.activeWorkspace?.name)
   const toggleTerminal = useAppStore((state) => state.toggleTerminal)
 
-  // Once opened the panel stays mounted, so the client keeps its connection
-  // and its scrollback while the panel is hidden.
-  const [opened, setOpened] = useState(open)
   const [status, setStatus] = useState<TernStatus | null>(null)
   const [paneFailed, setPaneFailed] = useState(false)
   const [maximized, setMaximized] = useState(false)
@@ -43,14 +40,13 @@ export function TerminalPanel(): React.JSX.Element | null {
   const panelRef = useRef<HTMLDivElement>(null)
   const webviewRef = useRef<WebviewElement>(null)
 
+  // Start Tern when the panel opens, and follow its state from then on.
+  // The shortcut pressed inside the client comes back through main. The
+  // panel unmounts (and so destroys its webview) when closed: Tern's daemon
+  // keeps the shell pane alive, so reopening re-attaches without holding a
+  // second renderer in memory while hidden.
   useEffect(() => {
-    if (open) setOpened(true)
-  }, [open])
-
-  // Start Tern when the panel first opens, and follow its state from then on.
-  // The shortcut pressed inside the client comes back through main.
-  useEffect(() => {
-    if (!opened) return
+    if (!open) return
     let active = true
     void window.piDesktop.tern.status().then((next) => {
       if (active) setStatus(next)
@@ -62,7 +58,7 @@ export function TerminalPanel(): React.JSX.Element | null {
       offStatus()
       offToggle()
     }
-  }, [opened])
+  }, [open])
 
   // The pane shown follows the active workspace while the panel is open.
   useEffect(() => {
@@ -95,7 +91,7 @@ export function TerminalPanel(): React.JSX.Element | null {
     }
   }, [])
 
-  if (!opened && !open) return null
+  if (!open) return null
 
   return (
     <div

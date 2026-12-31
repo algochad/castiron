@@ -6,6 +6,9 @@ import { Webview, type WebviewElement } from './webview-tag'
 
 // Present (empty) means on: links in the client open in the system browser.
 const ALLOW_POPUPS = ''
+// Last status seen, so remounting the center (back from another view or a
+// minimized window) paints the webview at once instead of a "starting" notice.
+let lastStatus: TernStatus | null = null
 
 /**
  * The center view: Tern's web client drawing the omp/CastIron agent natively.
@@ -17,16 +20,20 @@ export function TernCenter(): React.JSX.Element {
   const workspaceId = useAppStore((state) => state.activeWorkspace?.id)
   const currentView = useAppStore((state) => state.currentView)
   const terminalOpen = useAppStore((state) => state.terminalOpen)
-  const [status, setStatus] = useState<TernStatus | null>(null)
+  const [status, setStatus] = useState<TernStatus | null>(() => lastStatus)
   const [paneFailed, setPaneFailed] = useState(false)
   const webviewRef = useRef<WebviewElement>(null)
 
   useEffect(() => {
     let active = true
+    const update = (next: TernStatus): void => {
+      lastStatus = next
+      setStatus(next)
+    }
     void window.piDesktop.tern.status().then((next) => {
-      if (active) setStatus(next)
+      if (active) update(next)
     })
-    const offStatus = window.piDesktop.tern.onStatus(setStatus)
+    const offStatus = window.piDesktop.tern.onStatus(update)
     const offToggle = window.piDesktop.tern.onToggle(() => useAppStore.getState().toggleTerminal())
     return () => {
       active = false

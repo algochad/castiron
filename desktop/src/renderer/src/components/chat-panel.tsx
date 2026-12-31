@@ -29,6 +29,21 @@ import { clsx } from 'clsx'
 
 const readClientWidth = (element: HTMLElement): number => element.clientWidth
 
+/**
+ * Whether the page is on screen. Minimizing/hiding the window pauses the
+ * center Tern webview (it unmounts, destroying its renderer); Tern's daemon
+ * keeps the agent running, and returning re-mounts and re-focuses the tab.
+ */
+function usePageVisible(): boolean {
+  const [visible, setVisible] = useState(() => document.visibilityState !== 'hidden')
+  useEffect(() => {
+    const update = (): void => setVisible(document.visibilityState !== 'hidden')
+    document.addEventListener('visibilitychange', update)
+    return () => document.removeEventListener('visibilitychange', update)
+  }, [])
+  return visible
+}
+
 /** `read(element)` for the element given the returned ref, updated whenever it mounts or resizes. */
 function useElementMeasure(read: (element: HTMLElement) => number, fallback: number): [number, (element: HTMLElement | null) => void] {
   const [value, setValue] = useState(fallback)
@@ -52,6 +67,7 @@ export function ChatPanel(): React.JSX.Element {
   const [sidePanelWidth, setSidePanelWidth] = useState(DEFAULT_SIDE_PANEL_WIDTH)
   const [filePaneWidth, setFilePaneWidth] = useState(DEFAULT_FILE_PANE_WIDTH)
   const chatVisible = useChatVisible()
+  const pageVisible = usePageVisible()
 
   const showSidePanel = sidePanel !== null || previewTarget !== null
   const showFileTree = sidePanel === 'files'
@@ -173,7 +189,7 @@ export function ChatPanel(): React.JSX.Element {
     <div className="flex flex-1 flex-col overflow-hidden">
       <div ref={panelRowRef} className="grid min-h-0 flex-1 overflow-hidden" style={resolvePaneGrid(paneLayout)}>
         <div className="chat-center flex flex-col overflow-hidden" style={{ gridArea: PANE_GRID_AREA.chat }}>
-          <TernCenter />
+          {chatVisible && pageVisible ? <TernCenter /> : null}
         </div>
         {sidePanelPane}
         {paneLayout.review !== null && <ReviewRail placement={paneLayout.review} />}
