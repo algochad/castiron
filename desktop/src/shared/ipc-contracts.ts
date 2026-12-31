@@ -1156,6 +1156,12 @@ export interface SessionListItem {
   /** Pi's header UUID, used to correlate workflow runs with this session. */
   piSessionId?: string
   /**
+   * Session id OMP cloned this file from when the original was locked by
+   * another live process (`continuationOf` in the header). Every copy of such
+   * a chain is the same conversation.
+   */
+  continuationOf?: string | null
+  /**
    * Engine that owns this session, taken from the store the file was indexed
    * from. Optional because a row the index could not classify must stay
    * listable; consumers show no engine tag rather than guessing one.

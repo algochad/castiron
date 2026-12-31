@@ -22,6 +22,7 @@ import { createLatestSearchSignals, searchSessionsContent } from '../session-sea
 import { sessionSearchQuery } from '../../shared/session-search-query'
 import { activityStatsStore } from '../activity-stats'
 import { selectListedSessions } from '../pinned-sessions'
+import { collapseSessionContinuations } from '../session-continuations'
 import type { SessionTimestampMap } from '../session-timestamp-store'
 import type {
   SessionDeleteResult,
@@ -426,6 +427,7 @@ async function fillSessionLabels(
     entry.preview = preview
     entry.contentState = contentState
     entry.piSessionId = header?.id
+    entry.continuationOf = header?.continuationOf ?? null
     // For an UNMATCHED row the session header's cwd is authoritative: session
     // directory names are lossy decodes of real paths (hyphens vs separators
     // collide, Windows drive letters do not survive), so the desanitized value
@@ -491,7 +493,10 @@ export function createListSessions(wm: WorkspaceManager, getPinned: () => Promis
       // Pi creates the JSONL header before the first user turn. Only hide rows
       // proven to be header-only; image-only, unreadable, malformed, and
       // over-budget sessions remain openable and recoverable.
-      return top.filter((entry) => entry.contentState !== 'empty')
+      const listed = top.filter((entry) => entry.contentState !== 'empty')
+      // OMP continues a locked session in a clone file; the chain is one
+      // conversation and lists as one row (the copy with the newest activity).
+      return collapseSessionContinuations(listed)
     } catch {
       return []
     }

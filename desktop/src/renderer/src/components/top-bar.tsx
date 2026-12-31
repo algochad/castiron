@@ -12,7 +12,6 @@ import {
   PanelLeft,
   Settings,
   ShieldCheck,
-  Terminal,
   Workflow as WorkflowIcon,
 } from 'lucide-react'
 import {
@@ -203,7 +202,6 @@ function DockToggles(): React.JSX.Element | null {
   const currentView = useAppStore((state) => state.currentView)
   const globalWorkflowOpen = useGlobalWorkflowOpen()
   const reviewOpen = useAppStore((state) => state.reviewOpen)
-  const terminalOpen = useAppStore((state) => state.terminalOpen)
   const sidePanel = useAppStore((state) => state.chatSidePanel)
   const diffShortcut = useAppStore((state) => activeShortcuts(state).diff)
   const setSidePanel = useAppStore((state) => state.setChatSidePanel)
@@ -246,12 +244,6 @@ function DockToggles(): React.JSX.Element | null {
         active={sidePanel === 'browser'}
         onClick={() => void setSidePanel(sidePanel === 'browser' ? null : 'browser')}
         title={t('chat.toolbar.browser')}
-      />
-      <DockButton
-        icon={<Terminal size={15} />}
-        active={terminalOpen}
-        onClick={() => useAppStore.getState().toggleTerminal()}
-        title={terminalOpen ? t('statusBar.hideTerminal') : t('statusBar.showTerminal')}
       />
     </div>
   )
