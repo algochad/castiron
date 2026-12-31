@@ -1,0 +1,183 @@
+{
+  "name": "castiron-desktop",
+  "version": "0.1.0",
+  "description": "CastIron Desktop — GUI for the CastIron and oh-my-pi coding agents",
+  "main": "out/main/index.js",
+  "desktopName": "castiron-desktop.desktop",
+  "author": "CastIron Contributors",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/algochad/castiron",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/algochad/castiron",
+    "directory": "desktop"
+  },
+  "keywords": [
+    "pi",
+    "oh-my-pi",
+    "omp",
+    "gui",
+    "coding-agent",
+    "ai",
+    "electron",
+    "desktop",
+    "ide"
+  ],
+  "bin": {
+    "castiron-desktop": "./bin/castiron-desktop.js"
+  },
+  "scripts": {
+    "dev": "electron-vite build && electron-vite preview -- --no-sandbox",
+    "dev:hot": "electron-vite dev",
+    "build": "electron-vite build",
+    "preview": "electron-vite preview",
+    "typecheck": "tsc -b --noEmit",
+    "lint": "eslint src bin scripts resources && node scripts/check-semantic-colors.mjs && i18next-cli lint && i18next-cli extract --ci --dry-run",
+    "package": "electron-vite build && electron-builder",
+    "package:linux": "electron-vite build && electron-builder --linux",
+    "package:linux:appimage": "electron-vite build && electron-builder --linux AppImage",
+    "package:linux:all": "electron-vite build && electron-builder --linux",
+    "package:mac": "electron-vite build && electron-builder --mac",
+    "package:mac:dmg": "electron-vite build && electron-builder --mac dmg",
+    "package:mac:zip": "electron-vite build && electron-builder --mac zip",
+    "package:win": "electron-vite build && electron-builder --win",
+    "package:win:nsis": "electron-vite build && electron-builder --win nsis",
+    "package:win:portable": "electron-vite build && electron-builder --win portable",
+    "package:all": "electron-vite build && electron-builder --linux --mac --win",
+    "postinstall": "node scripts/postinstall.js"
+  },
+  "dependencies": {
+    "i18next": "^26.4.2",
+    "node-pty": "^1.1.0",
+    "yaml": "^2.9.0"
+  },
+  "devDependencies": {
+    "@codemirror/lang-cpp": "^6.0.3",
+    "@codemirror/lang-css": "^6.3.1",
+    "@codemirror/lang-go": "^6.0.1",
+    "@codemirror/lang-html": "^6.4.11",
+    "@codemirror/lang-java": "^6.0.2",
+    "@codemirror/lang-javascript": "^6.2.5",
+    "@codemirror/lang-json": "^6.0.2",
+    "@codemirror/lang-markdown": "^6.5.0",
+    "@codemirror/lang-php": "^6.0.2",
+    "@codemirror/lang-python": "^6.2.1",
+    "@codemirror/lang-rust": "^6.0.2",
+    "@codemirror/lang-sql": "^6.10.0",
+    "@codemirror/lang-xml": "^6.1.0",
+    "@codemirror/lang-yaml": "^6.1.3",
+    "@codemirror/language": "^6.12.3",
+    "@codemirror/legacy-modes": "^6.5.3",
+    "@eslint/js": "^10.0.1",
+    "@fontsource-variable/inter": "^5.2.8",
+    "@fontsource-variable/jetbrains-mono": "^5.2.8",
+    "@huggingface/transformers": "^4.3.0",
+    "@lezer/highlight": "^1.2.3",
+    "@tailwindcss/vite": "^4.1.7",
+    "@types/react": "^19.1.4",
+    "@types/react-dom": "^19.1.5",
+    "@vitejs/plugin-react": "^4.5.2",
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/addon-web-links": "^0.11.0",
+    "@xterm/xterm": "^5.5.0",
+    "clsx": "^2.1.1",
+    "codemirror": "^6.0.2",
+    "electron": "^43.7.7",
+    "electron-builder": "^26.0.12",
+    "electron-vite": "^3.1.0",
+    "eslint": "^10.6.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.7.0",
+    "i18next-cli": "^1.73.2",
+    "katex": "^0.19.1",
+    "lucide-react": "^0.511.0",
+    "parakeet.js": "^1.4.4",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-i18next": "^17.0.14",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "remark-math": "^6.0.0",
+    "remark-parse": "^11.0.0",
+    "style-mod": "^4.1.3",
+    "tailwindcss": "^4.1.7",
+    "tsx": "^4.23.8",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.33.0",
+    "unified": "^11.0.5",
+    "vite": "^6.3.5",
+    "zustand": "^5.0.5"
+  },
+  "overrides": {
+    "katex": "$katex"
+  },
+  "build": {
+    "appId": "dev.castiron.desktop",
+    "productName": "CastIron Desktop",
+    "copyright": "Copyright 2026 CastIron Contributors. Fork of Pi Desktop by Pi Desktop GUI Contributors. Licensed under the Apache License, Version 2.0.",
+    "files": [
+      "out/**/*",
+      "bin/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/",
+        "to": "resources/",
+        "filter": [
+          "**/*",
+          "!**/*.test.ts"
+        ]
+      }
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "syncDesktopName": true,
+      "category": "Development",
+      "icon": "resources/icons",
+      "synopsis": "Desktop GUI for the CastIron coding agent",
+      "description": "CastIron Desktop — an Electron GUI for the CastIron and oh-my-pi coding agents.",
+      "maintainer": "CastIron Contributors",
+      "artifactName": "CastIron-Desktop-${version}-${os}-${arch}.${ext}"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.developer-tools",
+      "icon": "resources/icons/Icon.icon",
+      "darkModeSupport": true,
+      "extendInfo": {
+        "NSLocalNetworkUsageDescription": "CastIron Desktop connects to AI providers and development services on your local network.",
+        "NSMicrophoneUsageDescription": "CastIron Desktop uses the microphone for voice dictation."
+      },
+      "hardenedRuntime": true,
+      "entitlements": "resources/mac/entitlements.mac.plist",
+      "gatekeeperAssess": false,
+      "artifactName": "CastIron-Desktop-${version}-${os}-${arch}.${ext}"
+    },
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "resources/icons/icon.ico",
+      "artifactName": "CastIron-Desktop-${version}-${os}-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "CastIron Desktop",
+      "installerIcon": "resources/icons/icon.ico",
+      "uninstallerIcon": "resources/icons/icon.ico",
+      "artifactName": "CastIron-Desktop-${version}-${os}-${arch}-setup.${ext}"
+    }
+  }
+}

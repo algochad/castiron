@@ -87,6 +87,26 @@ adds an Omarchy template and theme-set hook that render the current
 theme slots. Switching with `omarchy theme set` updates CastIron's palette; a
 theme you picked inside CastIron is left alone.
 
+## CastIron Desktop
+
+A desktop GUI for CastIron lives in [`desktop/`](desktop/): a fork of
+[Pi Desktop](https://github.com/FaqFirebase/pi-desktop) (Apache-2.0) that
+defaults to the omp-compatible engine and prefers the CastIron binary, with
+CastIron branding and a local Linux installer. See
+[`desktop/README.md`](desktop/README.md) and
+[`desktop/UPSTREAM.md`](desktop/UPSTREAM.md).
+
+Build and install it on Linux from this repository:
+
+```sh
+cd desktop
+npm ci
+bash scripts/install-local-linux.sh
+```
+
+That installs **CastIron Desktop** under `~/.local/lib/castiron-desktop`,
+with a `castiron-desktop` command and an application-menu launcher.
+
 ## The Nexum provider
 
 ```sh
