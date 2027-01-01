@@ -15,6 +15,15 @@ local CASTIRON_BIN = HOME .. "/.local/bin/castiron"
 local MOUNT = "workspaces"
 local TOPBAR = "topbar"
 local DEFAULT_COLOR = "#f97316"
+local PROJECT_COLORS = {
+	{ name = "Orange", value = "#f97316", key = "orange" },
+	{ name = "Blue", value = "#3b82f6", key = "blue" },
+	{ name = "Green", value = "#22c55e", key = "green" },
+	{ name = "Purple", value = "#a855f7", key = "purple" },
+	{ name = "Pink", value = "#ec4899", key = "pink" },
+	{ name = "Yellow", value = "#eab308", key = "yellow" },
+	{ name = "Slate", value = "#64748b", key = "slate" },
+}
 local topbar_git_open = false
 
 type Workspace = {
@@ -24,9 +33,23 @@ type Workspace = {
 	active: boolean,
 	tabs: number,
 	color: string?,
+	colorKey: string,
+	pinned: boolean,
+	missing: boolean,
 	last: number,
 	index: number,
 }
+
+local function color_key(color: any): string
+	if type(color) == "string" then
+		for _, entry in ipairs(PROJECT_COLORS) do
+			if entry.value == color or entry.key == string.lower(color) then
+				return entry.key
+			end
+		end
+	end
+	return "orange"
+end
 
 local store: any = nil
 local items: { Workspace } = {}
@@ -125,31 +148,39 @@ local function derive()
 			end
 		end
 	end
+	local normal: { Workspace } = {}
+	local pinned: { Workspace } = {}
 	for _, w in ipairs(list) do
 		if type(w) == "table" and type(w.path) == "string" and type(w.name) == "string" then
 			local session = sessions[w.name]
 			local active = if current_name ~= nil then w.name == current_name else (w.id ~= nil and w.id == active_id)
-			table.insert(items, {
+			local is_pinned = w.pinned == true
+			local item: Workspace = {
 				id = tostring(w.id or ""),
 				name = w.name,
 				path = w.path,
 				active = active,
 				tabs = if session ~= nil and type(session.tabs) == "number" then session.tabs else 0,
 				color = if type(w.color) == "string" then w.color else nil,
+				colorKey = color_key(w.color),
+				pinned = is_pinned,
+				missing = not tern.fs.exists(w.path),
 				last = tonumber(w.lastActiveAt) or 0,
-				index = #items + 1,
-			})
+				index = 0,
+			}
+			if is_pinned then
+				table.insert(pinned, item)
+			else
+				table.insert(normal, item)
+			end
 		end
 	end
-	table.sort(items, function(a, b)
-		if a.active ~= b.active then
-			return a.active
-		end
-		if a.last ~= b.last then
-			return a.last > b.last
-		end
-		return a.name < b.name
-	end)
+	for _, item in ipairs(pinned) do
+		table.insert(items, item)
+	end
+	for _, item in ipairs(normal) do
+		table.insert(items, item)
+	end
 	for i, item in ipairs(items) do
 		item.index = i
 	end
@@ -165,6 +196,9 @@ local function model()
 			active = item.active,
 			tabs = item.tabs,
 			color = item.color,
+			colorKey = item.colorKey,
+			pinned = item.pinned,
+			missing = item.missing,
 			initial = string.upper(string.sub(item.name, 1, 1)),
 		})
 	end
@@ -174,7 +208,7 @@ end
 local function signature(): string
 	local parts = {}
 	for _, item in ipairs(items) do
-		table.insert(parts, item.name .. ":" .. tostring(item.active) .. ":" .. tostring(item.tabs))
+		table.insert(parts, item.name .. ":" .. tostring(item.active) .. ":" .. tostring(item.tabs) .. ":" .. tostring(item.pinned) .. ":" .. tostring(item.missing) .. ":" .. tostring(item.colorKey) .. ":" .. tostring(item.index))
 	end
 	return table.concat(parts, "|") .. "|git:" .. tostring(topbar_git_open)
 end
@@ -362,6 +396,36 @@ local function current_workspace_item(): Workspace?
 	return nil
 end
 
+local function spawn_kind(cx: WindowCx, kind: string, cwd: string?, project_name: string?)
+	if kind == "agent" then
+		local tab, problem = cx.layout:tab({
+			cwd = cwd,
+			name = project_name or "CastIron",
+			launch = { command = command_for_workspace() },
+		})
+		if tab == nil then
+			cx:toast("error", "CastIron: could not spawn agent", problem or cwd or "")
+		end
+	elseif kind == "terminal" then
+		local tab, problem = cx.layout:tab({
+			cwd = cwd,
+			name = project_name or "Terminal",
+		})
+		if tab == nil then
+			cx:toast("error", "CastIron: could not spawn terminal", problem or cwd or "")
+		end
+	elseif kind == "browser" then
+		local ok, err = pcall(function()
+			cx:command("new_browser_block")
+		end)
+		if not ok then
+			cx:toast("error", "CastIron: could not spawn browser", tostring(err))
+		end
+	elseif kind ~= "" then
+		cx:toast("error", "CastIron: unknown spawn type", kind)
+	end
+end
+
 local function spawn(cx: WindowCx, kind: string)
 	local item = current_workspace_item()
 	local cwd: string? = nil
@@ -394,33 +458,7 @@ local function spawn(cx: WindowCx, kind: string)
 			switch_workspace(cx, item.name, item.path, item.id, false, true)
 		end
 	end
-	if kind == "agent" then
-		local tab, problem = cx.layout:tab({
-			cwd = cwd,
-			name = project_name or "CastIron",
-			launch = { command = command_for_workspace() },
-		})
-		if tab == nil then
-			cx:toast("error", "CastIron: could not spawn agent", problem or cwd or "")
-		end
-	elseif kind == "terminal" then
-		local tab, problem = cx.layout:tab({
-			cwd = cwd,
-			name = project_name or "Terminal",
-		})
-		if tab == nil then
-			cx:toast("error", "CastIron: could not spawn terminal", problem or cwd or "")
-		end
-	elseif kind == "browser" then
-		local ok, err = pcall(function()
-			cx:command("new_browser_block")
-		end)
-		if not ok then
-			cx:toast("error", "CastIron: could not spawn browser", tostring(err))
-		end
-	elseif kind ~= "" then
-		cx:toast("error", "CastIron: unknown spawn type", kind)
-	end
+	spawn_kind(cx, kind, cwd, project_name)
 end
 
 local function close_git_views(cx: WindowCx)
@@ -468,10 +506,203 @@ local function remove_workspace_item(index: number)
 		store.activeWorkspaceId = if type(first) == "table" then first.id else nil
 	end
 	save_store()
-	store = load_store()
 	derive()
 	last_signature = signature()
 	update_ui()
+end
+
+local function record_by_id(id: string): any?
+	if store == nil or type(store.workspaces) ~= "table" then
+		return nil
+	end
+	for _, w in ipairs(store.workspaces) do
+		if type(w) == "table" and tostring(w.id or "") == id then
+			return w
+		end
+	end
+	return nil
+end
+
+local function commit_local()
+	derive()
+	last_signature = signature()
+	update_ui()
+end
+
+local function move_project(cx: WindowCx, index: number, delta: number)
+	local item = items[index]
+	local other = items[index + delta]
+	if item == nil or other == nil then
+		cx:toast("info", "Project is already at the edge")
+		return
+	end
+	if item.pinned ~= other.pinned then
+		cx:toast("info", "Pinned projects stay above unpinned ones")
+		return
+	end
+	if store == nil or type(store.workspaces) ~= "table" then
+		return
+	end
+	local a, b = nil, nil
+	for pos, w in ipairs(store.workspaces) do
+		if type(w) == "table" then
+			local id = tostring(w.id or "")
+			if id == item.id then
+				a = pos
+			elseif id == other.id then
+				b = pos
+			end
+		end
+	end
+	if a == nil or b == nil then
+		return
+	end
+	store.workspaces[a], store.workspaces[b] = store.workspaces[b], store.workspaces[a]
+	save_store()
+	commit_local()
+end
+
+local function prompt_rename_workspace(cx: WindowCx, item: Workspace)
+	cx:prompt({
+		value = item.name,
+		placeholder = "Project name",
+		icon = "folder",
+		action = "rename",
+		placement = "window",
+	}):next(function(new_name, _err, next_cx)
+		if not next_cx or type(new_name) ~= "string" or new_name == "" then
+			return
+		end
+		local record = record_by_id(item.id)
+		if record == nil then
+			return
+		end
+		local old_name = tostring(record.name or item.name)
+		record.name = new_name
+		save_store()
+		local session = sessions[old_name]
+		if session ~= nil then
+			pcall(function()
+				next_cx.sessions:rename(session.id, new_name)
+			end)
+		end
+		read_sessions(next_cx)
+		commit_local()
+		next_cx:toast("success", "Project renamed", new_name)
+	end)
+end
+
+local function pick_color(cx: WindowCx, item: Workspace)
+	local choices = {}
+	for _, entry in ipairs(PROJECT_COLORS) do
+		table.insert(choices, {
+			id = entry.key,
+			label = entry.name,
+			detail = entry.value,
+			icon = "folder",
+			current = entry.key == item.colorKey,
+		})
+	end
+	cx:pick({
+		items = choices,
+		placeholder = "Project colour",
+		icon = "folder",
+		action = "set colour",
+		placement = "window",
+	}):next(function(chosen, _err, next_cx)
+		if not chosen or not next_cx then
+			return
+		end
+		local record = record_by_id(item.id)
+		if record == nil then
+			return
+		end
+		for _, entry in ipairs(PROJECT_COLORS) do
+			if entry.key == chosen.id then
+				record.color = entry.value
+				break
+			end
+		end
+		save_store()
+		commit_local()
+	end)
+end
+
+local function prompt_project_path(cx: WindowCx, item: Workspace)
+	cx:prompt({
+		value = item.path,
+		placeholder = "/path/to/project",
+		icon = "folder",
+		action = "set folder",
+		placement = "window",
+	}):next(function(path, _err, next_cx)
+		if not next_cx or type(path) ~= "string" or path == "" then
+			return
+		end
+		local clean = trim(path)
+		if clean == "~" or string.sub(clean, 1, 2) == "~/" then
+			clean = HOME .. string.sub(clean, 2)
+		end
+		if not tern.fs.exists(clean) then
+			next_cx:toast("error", "CastIron: folder not found", clean)
+			return
+		end
+		local record = record_by_id(item.id)
+		if record == nil then
+			return
+		end
+		record.path = clean
+		save_store()
+		commit_local()
+		next_cx:toast("success", "Project folder updated", clean)
+	end)
+end
+
+local function project_action(cx: WindowCx, index: number, choice: string)
+	read_sessions(cx)
+	derive()
+	local item = items[index]
+	if item == nil then
+		return
+	end
+	if choice == "open" then
+		switch_workspace(cx, item.name, item.path, item.id, false)
+	elseif choice == "agent" or choice == "terminal" or choice == "browser" or choice == "files" then
+		switch_workspace(cx, item.name, item.path, item.id, false, true)
+		if choice == "files" then
+			local ok, err = pcall(function()
+				cx:command("new_files_block")
+			end)
+			if not ok then
+				cx:toast("error", "CastIron: cannot open Files", tostring(err))
+			end
+		else
+			spawn_kind(cx, choice, item.path, item.name)
+		end
+	elseif choice == "pin" then
+		local record = record_by_id(item.id)
+		if record ~= nil then
+			record.pinned = not (record.pinned == true)
+			if record.pinned == false then
+				record.pinned = nil
+			end
+			save_store()
+			commit_local()
+		end
+	elseif choice == "up" then
+		move_project(cx, index, -1)
+	elseif choice == "down" then
+		move_project(cx, index, 1)
+	elseif choice == "color" then
+		pick_color(cx, item)
+	elseif choice == "rename" then
+		prompt_rename_workspace(cx, item)
+	elseif choice == "path" then
+		prompt_project_path(cx, item)
+	elseif choice == "copy" then
+		cx:copy(item.path)
+		cx:toast("success", "Project path copied", item.path)
+	end
 end
 
 local function remove_command(cx: WindowCx)
@@ -667,10 +898,27 @@ local function handle_ui_event(ev: any)
 		end)
 		return
 	end
-	if (ev.ev == "menu" or ev.ev == "spawn") and key == "add" then
+	if ev.ev == "project" and key == "add" then
+		local choice = tostring(ev.value or "")
 		with_cx(function(cx)
-			spawn(cx, tostring(ev.value or ""))
+			if choice == "current" then
+				add_current(cx)
+			elseif choice == "path" then
+				add_path_command(cx)
+			end
 		end)
+		return
+	end
+	if ev.ev == "project" and key == "proj" then
+		local field_index, choice = string.match(tostring(ev.value or ""), "^(%d+):(.+)$")
+		if field_index ~= nil and choice ~= nil then
+			local index = tonumber(field_index)
+			if index ~= nil then
+				with_cx(function(cx)
+					project_action(cx, index, choice)
+				end)
+			end
+		end
 		return
 	end
 	if ev.ev ~= "click" then
@@ -689,7 +937,7 @@ local function handle_ui_event(ev: any)
 	end
 	local ws_index = tonumber(string.match(key, "^ws(%d+)$"))
 	if ws_index then
-		if string.match(tostring(ev.target or ""), "^rm%d+$") then
+		if string.match(tostring(ev.target or ""), "^rm%d+$") or string.match(tostring(ev.target or ""), "^mo%d+$") then
 			return
 		end
 		local item = items[ws_index]

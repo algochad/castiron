@@ -24,10 +24,14 @@ Implemented in the plugin:
   the bell.
 - The `close-git` palette command and Ctrl+Shift+W with the Git pane focused
   also close the Git view.
-- **+** on the Projects sidebar and Tern's top bar both open a native chooser to
-  spawn an **agent**, a **terminal** or a **browser** in the current project
-  (the top bar uses a `new_tab` override with a picker; the sidebar uses a
-  native menu).
+- Projects sidebar **+** is projects-only: add the focused folder or a folder
+  path. Tern's top-bar **+** opens the spawn chooser for an **agent**,
+  **terminal** or **browser**.
+- Projects panel is searchable/filterable and shows a project count, pinned
+  marker, missing-folder state, colour avatar, open-tab count and active row.
+- Per-project **⋯** actions: open, new agent/terminal/browser/Files block, pin
+  or unpin, move up/down, colour picker, rename, change folder path, copy path,
+  remove (confirmed). The old registry fields are preserved.
 - One Tern session per project (session name = workspace name). Clicking a
   project switches to its session; a missing session is created with a
   CastIron session tab started in the project folder.
