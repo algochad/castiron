@@ -118,11 +118,11 @@ the previous Electron shell; the fork's Tern source lives at
 `~/Projects/tern-fork/sdk/plugins/castiron/`. See
 [`desktop/README.md`](desktop/README.md).
 
-Install it on Linux from this repository:
+Install the entire suite (CastIron CLI, Tern and the CastIron Desktop plugin)
+on Linux with one command:
 
 ```sh
-cd desktop
-bash scripts/install-local-linux.sh
+curl -fsSL https://raw.githubusercontent.com/algochad/castiron/main/desktop/scripts/install-local-linux.sh | bash
 ```
 
 The installer ensures Tern and the CastIron CLI are installed, copies the
@@ -131,7 +131,8 @@ with vertical tabs (the original top bar and the sidebar together) and idle
 hibernate defaults (keeping existing values),
 and writes the `castiron-desktop` command and application-menu launcher.
 The old Electron app's installed files under `~/.local/lib/castiron-desktop`
-are removed.
+are removed. From a clone of this repository, run
+`cd desktop && bash scripts/install-local-linux.sh` instead.
 
 ## The Nexum provider
 
